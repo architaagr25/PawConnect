@@ -1,9 +1,11 @@
 import React from 'react'
+import Navbar from './components/Navbar'
+
 
 const App = () => {
   return (
-    <div className='bg-red-400 p-5 text-3xl'>
-      App
+    <div className='overflow-hidden'>
+      <Navbar />
     </div>
   )
 }
