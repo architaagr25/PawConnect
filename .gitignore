@@ -1,6 +1,99 @@
-# Environment files
+# Node dependencies (root / backend / frontend)
+node_modules/
+**/node_modules/
+
+# Environment variables
 .env
-.env.local
-.env.development
-.env.production
-.env.test
+.env.*
+*/.env
+*/.env.*
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+**/logs/
+
+# Runtime data
+pids
+*.pid
+*.pid.lock
+
+# Coverage
+coverage/
+*/coverage/
+*.lcov
+
+# Build / production
+dist/
+build/
+out/
+tmp/
+temp/
+.cache/
+**/dist/
+**/build/
+**/.cache/
+**/tmp/
+**/out/
+
+# Frontend specific
+.vite/
+**/.vite/
+*.tsbuildinfo
+*.cache
+frontend/.parcel-cache/
+frontend/.next/
+
+# Testing
+.nyc_output/
+coverage/
+**/coverage/
+*.lcov
+
+# IDE / Editor settings
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+
+# OS generated files
+.DS_Store
+.DS_Store?
+Thumbs.db
+ehthumbs.db
+Icon?
+._*
+
+# Yarn/Pnpm/Bun
+.pnp*
+.yarn/*
+.yarn/cache
+.yarn/unplugged
+.yarn/install-state.gz
+.pnpm-debug.log
+bun.lockb
+
+# PM2
+pm2/logs/
+pm2/pids/
+
+# Local database / dump
+dump/
+*.db
+*.bak
+
+# Uploads (optional, remove if you want uploads in repo)
+uploads/
+*/uploads/
+
+# Docker (optional)
+docker/data/
+docker/logs/
+
