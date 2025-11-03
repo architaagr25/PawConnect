@@ -1,13 +1,23 @@
-import React from 'react'
-import Navbar from './components/Navbar'
+import React from "react";
+import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import LandingPage from "./pages/LandingPage";
+import Login from "./pages/login";
 
-
-const App = () => {
+const Home = () => {
   return (
-    <div className='overflow-hidden'>
-      <Navbar />
+    <div className="overflow-hidden">
+      <LandingPage />
     </div>
-  )
-}
+  );
+};
 
-export default App
+const App = () => (
+  <Router>
+    <Routes>
+      <Route path="/" element={<Home />} />
+      <Route path="/login" element={<Login />} />
+    </Routes>
+  </Router>
+);
+
+export default App;
