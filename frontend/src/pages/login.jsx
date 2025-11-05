@@ -1,8 +1,10 @@
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 const Login = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const navigate = useNavigate();
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -62,9 +64,12 @@ const Login = () => {
 
         <p className="text-center text-black mt-4">
           Don't have an account?{" "}
-          <a href="/signup" className="text-[#8B4C2F] font-medium">
+          <button
+            onClick={() => navigate("/signup")}
+            className="text-[#8B4C2F] font-medium hover:underline bg-transparent border-none cursor-pointer"
+          >
             Sign up
-          </a>
+          </button>
         </p>
       </div>
     </div>
