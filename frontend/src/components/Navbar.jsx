@@ -9,7 +9,7 @@ const Navbar = () => {
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
-    // Animate navbar entry
+    // Navbar entrance animation
     gsap.fromTo(
       navRef.current,
       { y: -60, opacity: 0 },
@@ -18,26 +18,34 @@ const Navbar = () => {
   }, []);
 
   useEffect(() => {
-    // Animate mobile menu open/close
+    // Animate mobile dropdown open/close
     if (menuOpen) {
       gsap.fromTo(
         menuRef.current,
-        { y: -30, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.5, ease: "power2.out" }
+        { y: -20, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.4, ease: "power2.out" }
       );
     } else {
-      gsap.to(menuRef.current, { y: -30, opacity: 0, duration: 0.3 });
+      gsap.to(menuRef.current, { y: -10, opacity: 0, duration: 0.3 });
     }
   }, [menuOpen]);
 
-  // Navbar scroll glow effect
   useEffect(() => {
+    // Scroll background glow
     const handleScroll = () => {
       const navbar = navRef.current;
       if (window.scrollY > 30) {
-        gsap.to(navbar, { backgroundColor: "rgba(255,255,255,0.8)", duration: 0.4 });
+        gsap.to(navbar, {
+          backgroundColor: "rgba(255, 240, 210, 0.95)",
+          boxShadow: "0 4px 20px rgba(255, 150, 100, 0.25)",
+          duration: 0.4,
+        });
       } else {
-        gsap.to(navbar, { backgroundColor: "rgba(255,255,255,0.3)", duration: 0.4 });
+        gsap.to(navbar, {
+          backgroundColor: "rgba(255, 247, 209, 0.7)",
+          boxShadow: "0 0 0 rgba(0,0,0,0)",
+          duration: 0.4,
+        });
       }
     };
     window.addEventListener("scroll", handleScroll);
@@ -47,34 +55,35 @@ const Navbar = () => {
   return (
     <nav
       ref={navRef}
-      className="fixed top-0 left-0 w-full backdrop-blur-xl bg-white/30 shadow-lg flex justify-between items-center px-6 md:px-10 py-3 z-50 border-b border-white/30"
+      className="fixed top-0 left-0 w-full backdrop-blur-lg bg-[#FFF7D1]/80 border-b border-[#FFD09B]/50
+                 flex justify-between items-center px-6 md:px-10 py-3 z-50 transition-all duration-500"
     >
       {/* ===== LOGO ===== */}
-      <div className="flex items-center gap-2 font-extrabold text-xl text-[#865439] tracking-wide cursor-pointer">
-        <FaPaw className="text-[#FF9F43] text-2xl animate-bounce" />
-        <span className="hover:scale-105 transition-transform duration-300">
+      <div className="flex items-center gap-2 font-extrabold text-xl text-[#523A28] tracking-wide cursor-pointer">
+        <FaPaw className="text-[#FFB0B0] text-2xl animate-pulse" />
+        <span className="hover:text-[#FF7A7A] transition-colors duration-300">
           PawConnect
         </span>
       </div>
 
       {/* ===== Desktop Menu ===== */}
-      <div className="hidden md:flex gap-8 font-semibold text-[#4A4A4A]">
+      <div className="hidden md:flex gap-8 font-semibold text-[#523A28]">
         {["About", "Community", "Login", "Signup"].map((item, index) => (
           <a
             key={index}
             href={`#${item.toLowerCase()}`}
             className="relative group transition duration-300"
           >
-            <span className="text-[#4A4A4A] group-hover:text-[#865439] transition">
+            <span className="group-hover:text-[#FF7A7A] transition-colors duration-300">
               {item}
             </span>
-            <span className="absolute bottom-0 left-0 w-0 h-[2px] bg-[#FF9F43] group-hover:w-full transition-all duration-300"></span>
+            <span className="absolute bottom-0 left-0 w-0 h-[2px] bg-[#FFB0B0] group-hover:w-full transition-all duration-300"></span>
           </a>
         ))}
       </div>
 
       {/* ===== Mobile Menu Button ===== */}
-      <div className="md:hidden text-[#865439] text-3xl cursor-pointer">
+      <div className="md:hidden text-[#523A28] text-3xl cursor-pointer">
         {menuOpen ? (
           <HiX onClick={() => setMenuOpen(false)} />
         ) : (
@@ -85,16 +94,18 @@ const Navbar = () => {
       {/* ===== Mobile Dropdown ===== */}
       <div
         ref={menuRef}
-        className={`absolute top-16 left-0 w-full md:hidden bg-gradient-to-br from-[#FFF7E1] via-[#FFFBEF] to-[#C7F2A4] shadow-lg rounded-b-2xl backdrop-blur-md transition-all duration-500 ${
-          menuOpen ? "opacity-100 visible" : "opacity-0 invisible"
-        }`}
+        className={`absolute top-16 left-0 w-full md:hidden shadow-lg rounded-b-2xl
+                    bg-gradient-to-b from-[#FFF7D1] via-[#FFECC8] to-[#FFD09B]
+                    backdrop-blur-md transition-all duration-500 ${
+                      menuOpen ? "opacity-100 visible" : "opacity-0 invisible"
+                    }`}
       >
-        <div className="flex flex-col items-center gap-5 py-6 font-semibold text-[#4A4A4A]">
+        <div className="flex flex-col items-center gap-6 py-6 font-semibold text-[#3B2F2F]">
           {["About", "Community", "Login", "Signup"].map((item, index) => (
             <a
               key={index}
               href={`#${item.toLowerCase()}`}
-              className="hover:text-[#865439] transition-all duration-300"
+              className="hover:text-[#FF7A7A] transition-all duration-300"
               onClick={() => setMenuOpen(false)}
             >
               {item}
