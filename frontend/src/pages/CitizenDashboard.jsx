@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { getReportsByCitizen } from "../api/reportAPI";
+import { getReportsByCitizen } from "../api/ReportAPI";
 import SpotStrayModal from "../components/SpotStrayModal";
 import ReportCard from "../components/ReportCard";
 import ReportTimelineModal from "../components/ReportTimelineModal";

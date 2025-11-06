@@ -36,7 +36,7 @@ const Login = () => {
 
         // ✅ Optionally redirect after a short delay
         setTimeout(() => {
-          navigate("/choose-role");
+          navigate("/chooserole");
         }, 1500);
       } else {
         setError(data.message || "Invalid credentials!");

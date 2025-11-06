@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { createReport } from "../api/reportAPI";
+import { createReport } from "../api/ReportAPI";
 
 const SpotStrayModal = ({ isOpen, onClose, userId, refreshReports }) => {
   const [form, setForm] = useState({
@@ -52,7 +52,10 @@ const SpotStrayModal = ({ isOpen, onClose, userId, refreshReports }) => {
           placeholder="Latitude"
           className="w-full border p-2 rounded mb-3"
           onChange={(e) =>
-            setForm({ ...form, location: { ...form.location, lat: e.target.value } })
+            setForm({
+              ...form,
+              location: { ...form.location, lat: e.target.value },
+            })
           }
         />
         <input
@@ -60,7 +63,10 @@ const SpotStrayModal = ({ isOpen, onClose, userId, refreshReports }) => {
           placeholder="Longitude"
           className="w-full border p-2 rounded mb-3"
           onChange={(e) =>
-            setForm({ ...form, location: { ...form.location, lng: e.target.value } })
+            setForm({
+              ...form,
+              location: { ...form.location, lng: e.target.value },
+            })
           }
         />
 

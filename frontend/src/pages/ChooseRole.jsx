@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Users, HandHeart, Heart } from "lucide-react";
 
 const ChooseRole = () => {
   const navigate = useNavigate();
@@ -8,18 +9,21 @@ const ChooseRole = () => {
   const roles = [
     {
       name: "Citizen",
-      description: "Report stray animals and track rescue progress",
-      emoji: "🐾",
+      description: "Report stray animals in your area",
+      icon: <Users className="w-10 h-10 text-white" />,
+      path: "/dashboard/citizen",
     },
     {
       name: "Volunteer",
-      description: "Assist in rescues and manage adoption requests",
-      emoji: "🤝",
+      description: "Help care for rescued animals",
+      icon: <HandHeart className="w-10 h-10 text-white" />,
+      path: "/dashboard/volunteer",
     },
     {
       name: "Adopter",
-      description: "Find and adopt your perfect furry companion",
-      emoji: "🏠",
+      description: "Find your perfect companion",
+      icon: <Heart className="w-10 h-10 text-white" />,
+      path: "/dashboard/adopter",
     },
   ];
 
@@ -28,68 +32,63 @@ const ChooseRole = () => {
       alert("Please select a role to continue!");
       return;
     }
-
-    // Store selected role (so dashboards know user’s current role)
     localStorage.setItem("activeRole", selectedRole);
-
-    // Navigate to corresponding dashboard
     navigate(`/dashboard/${selectedRole.toLowerCase()}`);
   };
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-r from-[#FFF7D1] to-[#FFECC8] p-4">
-      <div className="bg-white rounded-xl shadow-lg p-8 max-w-md w-full text-center">
-        {/* Logo */}
-        <div className="flex justify-center mb-4 items-center space-x-2">
-          <span className="text-[#FFB0B0] text-3xl">❤️</span>
-          <span className="text-[#8B4C2F] text-2xl font-semibold">
+      <div className="bg-white rounded-xl shadow-lg p-8 max-w-4xl w-full text-center">
+        {/* Header */}
+        <div className="flex justify-center mb-2">
+          <span className="text-[#FFB0B0] text-2xl mr-1">❤️</span>
+          <button
+            onClick={() => navigate("/")}
+            className="text-[#8B4C2F] text-2xl font-semibold bg-transparent border-none cursor-pointer"
+          >
             PawConnect
-          </span>
+          </button>
         </div>
+        <p className="text-gray-800 mb-8">Choose your role to continue</p>
 
-        <h2 className="text-2xl font-bold text-black mb-2">Choose Your Role</h2>
-        <p className="text-gray-700 mb-6">
-          Select how you’d like to contribute to our rescue community
-        </p>
-
-        {/* Role Buttons */}
-        <div className="space-y-3 mb-6">
+        {/* Roles Section */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {roles.map((role) => (
-            <button
+            <div
               key={role.name}
               onClick={() => setSelectedRole(role.name)}
-              className={`w-full border rounded-lg p-4 text-left transition-all flex items-center justify-between ${
+              className={`cursor-pointer rounded-2xl p-8 transition-all border ${
                 selectedRole === role.name
-                  ? "bg-gradient-to-r from-[#FFD09B] to-[#FFB0B0] shadow-md border-none"
-                  : "border-[#FFD09B] bg-[#FFF7D1]/30 hover:bg-[#FFECC8]"
+                  ? "bg-gradient-to-r from-[#FFD09B] to-[#FFB0B0] text-black border-none shadow-md scale-105"
+                  : "bg-[#FFF7D1]/30 border-[#FFD09B] hover:bg-[#FFECC8] text-[#8B4C2F]"
               }`}
             >
-              <div>
-                <h3
-                  className={`font-semibold text-lg ${
-                    selectedRole === role.name ? "text-black" : "text-[#8B4C2F]"
+              <div className="flex flex-col items-center text-center">
+                <div
+                  className={`p-4 rounded-2xl mb-4 shadow-md ${
+                    selectedRole === role.name
+                      ? "bg-white/30"
+                      : "bg-gradient-to-br from-[#FFB0B0] to-[#FFD09B]"
                   }`}
                 >
-                  {role.emoji} {role.name}
-                </h3>
-                <p className="text-sm text-gray-700">{role.description}</p>
+                  {role.icon}
+                </div>
+                <h3 className="text-2xl font-bold mb-2">{role.name}</h3>
+                <p className="text-gray-800">{role.description}</p>
               </div>
-              {selectedRole === role.name && (
-                <span className="text-[#8B4C2F] font-bold text-xl">✔️</span>
-              )}
-            </button>
+            </div>
           ))}
         </div>
 
         {/* Continue Button */}
         <button
           onClick={handleContinue}
-          className="w-full py-3 rounded-lg bg-gradient-to-r from-[#FFD09B] to-[#FFB0B0] text-black font-medium hover:opacity-90 transition"
+          className="mt-8 w-full py-3 rounded-lg bg-gradient-to-r from-[#FFD09B] to-[#FFB0B0] text-black font-medium hover:opacity-90 transition"
         >
           Continue as {selectedRole ? selectedRole : "—"}
         </button>
 
-        {/* Optional: Switch Account */}
+        {/* Switch Account */}
         <p className="text-center text-black mt-4">
           Not you?{" "}
           <button
