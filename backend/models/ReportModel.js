@@ -1,4 +1,4 @@
-import mongoose from "mongoose";
+const mongoose = require("mongoose");
 
 const updateSchema = new mongoose.Schema({
   timestamp: { type: Date, default: Date.now },
@@ -8,16 +8,20 @@ const updateSchema = new mongoose.Schema({
 
 const reportSchema = new mongoose.Schema({
   citizenId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
-  imageUrl: String,
-  animalType: String,
+  imageUrl: { type: String, required: true },
+  animalType: { type: String, required: true },
   description: String,
   location: {
     lat: Number,
     lng: Number,
   },
-  status: { type: String, default: "Pending" },
-  assignedVolunteer: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+  status: {
+    type: String,
+    enum: ["Pending", "In Progress", "Rescued", "Adopted"],
+    default: "Pending",
+  },
+  assignedVolunteer: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
   updates: [updateSchema],
 }, { timestamps: true });
 
-export default mongoose.model("Report", reportSchema);
+module.exports = mongoose.model("Report", reportSchema);
