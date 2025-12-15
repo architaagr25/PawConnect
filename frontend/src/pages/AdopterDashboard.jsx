@@ -5,7 +5,7 @@ const AdopterDashboard = () => {
     <section className="min-h-screen bg-[#FFF7E0]">
       {/* Navbar */}
       <nav className="bg-[#4A2C00] text-white py-4 px-6 flex justify-between items-center shadow-lg">
-        <h1 className="text-2xl font-bold tracking-wide">🐾 PawTrack</h1>
+        <h1 className="text-2xl font-bold tracking-wide">🐾 PawConnect</h1>
 
         <div className="flex items-center gap-4">
           <span className="text-sm bg-[#7C5011] px-3 py-1 rounded-full">

@@ -10,8 +10,7 @@ const userSchema = new mongoose.Schema(
     // new field (for dashboard access control)
     role: {
       type: String,
-      enum: ["Citizen", "Volunteer", "Adopter"],
-      default: "Citizen",
+      enum: ["Citizen", "Volunteer", "Adopter"]
     },
   },
   { timestamps: true }
