@@ -1,8 +1,17 @@
-import React, { useState } from "react";
-import { MapContainer, TileLayer, Marker, useMapEvents } from "react-leaflet";
+
+
+import React, { useEffect, useState } from "react";
+import {
+  MapContainer,
+  TileLayer,
+  Marker,
+  useMap,
+  useMapEvents,
+} from "react-leaflet";
+import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 
-/* Fix default marker icon */
+/* Fix Leaflet marker icons */
 delete L.Icon.Default.prototype._getIconUrl;
 L.Icon.Default.mergeOptions({
   iconRetinaUrl:
@@ -13,113 +22,145 @@ L.Icon.Default.mergeOptions({
     "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
 });
 
-const LocationPicker = ({ setLocation }) => {
-  const [position, setPosition] = useState(null);
-  const [manualAddress, setManualAddress] = useState("");
-  const [loading, setLoading] = useState(false);
+/* Force map to recenter */
+const MapUpdater = ({ position }) => {
+  const map = useMap();
+  useEffect(() => {
+    if (position) {
+      map.setView(position, 15);
+    }
+  }, [position, map]);
+  return null;
+};
 
-  /* Handle map click */
-  const LocationMarker = () => {
-    useMapEvents({
-      click(e) {
-        const { lat, lng } = e.latlng;
-        setPosition([lat, lng]);
-        reverseGeocode(lat, lng);
-      },
-    });
-    return position ? <Marker position={position} /> : null;
-  };
-
-  /* Reverse Geocode */
-  const reverseGeocode = async (lat, lng) => {
-    const res = await fetch(
-      `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`
-    );
-    const data = await res.json();
-
-    setLocation({
-      lat,
-      lng,
-      address: data.display_name,
-    });
-  };
-
-  /* Forward Geocode (manual input) */
-  const searchAddress = async () => {
-    if (!manualAddress) return;
-    setLoading(true);
-
-    const res = await fetch(
-      `https://nominatim.openstreetmap.org/search?format=json&q=${manualAddress}`
-    );
-    const data = await res.json();
-
-    if (data.length > 0) {
-      const lat = parseFloat(data[0].lat);
-      const lng = parseFloat(data[0].lon);
+/* Handle map click */
+const MapClickHandler = ({ setPosition, setAddress, onChange }) => {
+  useMapEvents({
+    async click(e) {
+      const lat = e.latlng.lat;
+      const lng = e.latlng.lng;
       setPosition([lat, lng]);
 
-      setLocation({
-        lat,
-        lng,
-        address: data[0].display_name,
-      });
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`,
+        { headers: { "User-Agent": "PawConnect-App" } }
+      );
+      const data = await res.json();
+      const address = data.display_name || "";
+
+      setAddress(address);
+      onChange({ lat, lng, address });
+    },
+  });
+  return null;
+};
+
+const LocationPicker = ({ onChange }) => {
+  const [position, setPosition] = useState(null);
+  const [address, setAddress] = useState("");
+  const [suggestions, setSuggestions] = useState([]);
+
+  /* Autosuggest */
+  useEffect(() => {
+    if (!address) {
+      setSuggestions([]);
+      return;
     }
 
-    setLoading(false);
+    const timeout = setTimeout(async () => {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/search?format=json&q=${address}&limit=5`,
+        { headers: { "User-Agent": "PawConnect-App" } }
+      );
+      const data = await res.json();
+      setSuggestions(data);
+    }, 400);
+
+    return () => clearTimeout(timeout);
+  }, [address]);
+
+  /* Select suggestion */
+  const selectSuggestion = (item) => {
+    const lat = parseFloat(item.lat);
+    const lng = parseFloat(item.lon);
+
+    setPosition([lat, lng]);
+    setAddress(item.display_name);
+    setSuggestions([]);
+    onChange({ lat, lng, address: item.display_name });
   };
 
-  /* Current Location */
-  const getCurrentLocation = () => {
+  /* Current location */
+  const useCurrentLocation = () => {
     navigator.geolocation.getCurrentPosition(async (pos) => {
       const lat = pos.coords.latitude;
       const lng = pos.coords.longitude;
       setPosition([lat, lng]);
-      reverseGeocode(lat, lng);
+
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`,
+        { headers: { "User-Agent": "PawConnect-App" } }
+      );
+      const data = await res.json();
+      const addr = data.display_name || "";
+
+      setAddress(addr);
+      onChange({ lat, lng, address: addr });
     });
   };
 
   return (
     <div className="space-y-3">
-      {/* Manual input */}
-      <div className="flex gap-2">
+      {/* Address input */}
+      <div className="relative">
         <input
-          type="text"
-          placeholder="Enter area / landmark / city"
-          value={manualAddress}
-          onChange={(e) => setManualAddress(e.target.value)}
-          className="flex-1 border border-[#FFD09B] rounded-lg p-2 focus:ring-2 focus:ring-[#FFB0B0]"
+          value={address}
+          onChange={(e) => setAddress(e.target.value)}
+          placeholder="Enter area / landmark"
+          className="w-full border border-[#FFD09B] rounded-lg p-2 focus:ring-2 focus:ring-[#FFB0B0]"
         />
-        <button
-          type="button"
-          onClick={searchAddress}
-          className="px-3 rounded-lg bg-[#FFD09B] text-[#8B4C2F]"
-        >
-          {loading ? "..." : "Search"}
-        </button>
+
+        {suggestions.length > 0 && (
+          <ul className="absolute z-50 bg-white w-full border border-[#FFD09B] rounded-b-lg max-h-48 overflow-y-auto">
+            {suggestions.map((item, idx) => (
+              <li
+                key={idx}
+                onClick={() => selectSuggestion(item)}
+                className="p-2 text-sm cursor-pointer hover:bg-[#FFF7D1]"
+              >
+                {item.display_name}
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
-      {/* Current Location */}
+      {/* Current location */}
       <button
         type="button"
-        onClick={getCurrentLocation}
+        onClick={useCurrentLocation}
         className="text-sm text-[#8B4C2F] underline"
       >
         📍 Use current location
       </button>
 
       {/* Map */}
-      <MapContainer
-        center={[28.6139, 77.209]}
-        zoom={13}
-        className="h-64 w-full rounded-lg"
-      >
-        <TileLayer
-          attribution="© OpenStreetMap"
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
-        <LocationMarker />
-      </MapContainer>
+      <div className="h-64 rounded-lg overflow-hidden border border-[#FFD09B]">
+        <MapContainer
+          center={[20.5937, 78.9629]}
+          zoom={5}
+          className="h-full w-full"
+        >
+          <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+          <MapUpdater position={position} />
+          <MapClickHandler
+            setPosition={setPosition}
+            setAddress={setAddress}
+            onChange={onChange}
+          />
+          {position && <Marker position={position} />}
+        </MapContainer>
+      </div>
     </div>
   );
 };
