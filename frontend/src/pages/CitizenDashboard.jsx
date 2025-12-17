@@ -1,37 +1,132 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import gsap from "gsap";
 import SpotStrayModal from "../components/SpotStrayModal";
 
-const CitizenDashboard = () => {
-  const [showModal, setShowModal] = useState(false);
+/* ---------- Animated Number ---------- */
+const AnimatedNumber = ({ value }) => {
+  const numRef = useRef(null);
+
+  useEffect(() => {
+    gsap.fromTo(
+      numRef.current,
+      { innerText: 0 },
+      {
+        innerText: value,
+        duration: 1.2,
+        snap: { innerText: 1 },
+        ease: "power1.out",
+      }
+    );
+  }, [value]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-r from-[#FFF7D1] to-[#FFECC8]">
+    <p ref={numRef} className="text-3xl font-bold text-[#FF7A7A] mt-3">
+      0
+    </p>
+  );
+};
 
-      {/* Navbar */}
-      <nav className="flex justify-between items-center px-8 py-4 bg-white shadow-md">
-        <h1 className="text-xl font-bold">🐾 PawConnect</h1>
+/* ---------- Main Dashboard ---------- */
+const CitizenDashboard = () => {
+  const cardRef = useRef([]);
+  const [openModal, setOpenModal] = useState(false);
+
+  const reports = [
+    { id: 1, location: "MG Road", status: "Pending", date: "12 Jul 2025" },
+    { id: 2, location: "Indiranagar", status: "Rescued", date: "10 Jul 2025" },
+  ];
+
+  const stats = [
+    { label: "Reports Submitted", value: reports.length },
+    { label: "Animals Rescued", value: 1 },
+    { label: "Pending Reports", value: 1 },
+  ];
+
+  useEffect(() => {
+    gsap.from(".dashboard-section", {
+      y: 30,
+      opacity: 0,
+      stagger: 0.12,
+      duration: 0.6,
+      ease: "power2.out",
+    });
+
+    cardRef.current.forEach((card) => {
+      if (!card) return;
+      card.addEventListener("mouseenter", () =>
+        gsap.to(card, { y: -6, duration: 0.2 })
+      );
+      card.addEventListener("mouseleave", () =>
+        gsap.to(card, { y: 0, duration: 0.2 })
+      );
+    });
+  }, []);
+
+  return (
+    <div className="min-h-screen bg-[#FFF6F6] p-6">
+      {/* Header */}
+      <div className="flex justify-between items-center mb-10 dashboard-section">
+        <h1 className="text-3xl font-bold text-[#352417]">
+          Citizen Dashboard
+        </h1>
         <button
-          onClick={() => setShowModal(true)}
-          className="bg-orange-300 px-5 py-2 rounded-lg font-medium"
+          onClick={() => setOpenModal(true)}
+          className="bg-[#FFB0B0] px-6 py-2 rounded-lg font-semibold hover:scale-105 transition"
         >
           + Spot a Stray
         </button>
-      </nav>
+      </div>
 
-      {/* Dashboard Content */}
-      <h2 className="text-3xl font-bold text-center mt-10">
-        Citizen Dashboard
-      </h2>
+      {/* Stats */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-10 dashboard-section">
+        {stats.map((stat, i) => (
+          <div
+            key={i}
+            ref={(el) => (cardRef.current[i] = el)}
+            className="bg-white rounded-xl shadow p-6 text-center"
+          >
+            <h3 className="text-lg font-semibold text-gray-700">
+              {stat.label}
+            </h3>
+            <AnimatedNumber value={stat.value} />
+          </div>
+        ))}
+      </section>
 
-      {/* Modal */}
-      {showModal && (
-        <SpotStrayModal onClose={() => setShowModal(false)} />
+      {/* Reports */}
+      <section className="bg-white rounded-xl shadow p-6 dashboard-section">
+        <h2 className="text-xl font-bold mb-4">My Reports</h2>
+
+        <div className="grid gap-4">
+          {reports.map((r) => (
+            <div
+              key={r.id}
+              className="flex justify-between items-center border rounded-lg p-4 hover:bg-gray-50 transition"
+            >
+              <div>
+                <p className="font-semibold">{r.location}</p>
+                <p className="text-sm text-gray-500">{r.date}</p>
+              </div>
+              <span
+                className={`px-3 py-1 rounded-full text-sm font-semibold ${
+                  r.status === "Rescued"
+                    ? "bg-green-100 text-green-700"
+                    : "bg-yellow-100 text-yellow-700"
+                }`}
+              >
+                {r.status}
+              </span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Spot Stray Modal */}
+      {openModal && (
+        <SpotStrayModal onClose={() => setOpenModal(false)} />
       )}
     </div>
   );
 };
 
 export default CitizenDashboard;
-
-
-
