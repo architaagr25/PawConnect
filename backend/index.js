@@ -6,6 +6,7 @@ const cors = require("cors");
 const mongoose = require("mongoose");
 const protectedRoutes = require("./routes/protected");
 const authRoutes = require("./routes/auth");
+const reportRoutes = require("./routes/report");
 const app = express();
 app.get("/", (req, res) => {
   res.send("Hello");
@@ -17,6 +18,7 @@ mongoose
   .then(() => console.log("✅ Connected to MongoDB"))
   .catch((err) => console.error("❌ Failed to connect:", err));
 
+app.use("/api/reports", reportRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api", protectedRoutes);
 

@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import SpotStrayModal from "../components/SpotStrayModal";
+import { logout } from "../utils/auth";
+import { useNavigate } from "react-router-dom";
 
-/* ---------- Animated Number ---------- */
+/* ---------- Animated Number (FIXED) ---------- */
 const AnimatedNumber = ({ value }) => {
   const numRef = useRef(null);
 
@@ -28,6 +30,7 @@ const AnimatedNumber = ({ value }) => {
 
 /* ---------- Main Dashboard ---------- */
 const CitizenDashboard = () => {
+  const containerRef = useRef(null);
   const cardRef = useRef([]);
   const [openModal, setOpenModal] = useState(false);
 
@@ -42,33 +45,44 @@ const CitizenDashboard = () => {
     { label: "Pending Reports", value: 1 },
   ];
 
-  useEffect(() => {
-    gsap.from(".dashboard-section", {
-      y: 30,
-      opacity: 0,
-      stagger: 0.12,
-      duration: 0.6,
-      ease: "power2.out",
-    });
+  const navigate = useNavigate();
 
-    cardRef.current.forEach((card) => {
-      if (!card) return;
-      card.addEventListener("mouseenter", () =>
-        gsap.to(card, { y: -6, duration: 0.2 })
+  const handleLogout = () => {
+    logout();
+    navigate("/login");
+  };
+
+  /* ---------- GSAP ENTRY ANIMATION (FIXED) ---------- */
+  useEffect(() => {
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        ".dashboard-section",
+        { opacity: 0, y: 30 },
+        {
+          opacity: 1,
+          y: 0,
+          stagger: 0.12,
+          duration: 0.6,
+          ease: "power2.out",
+          clearProps: "all",
+        }
       );
-      card.addEventListener("mouseleave", () =>
-        gsap.to(card, { y: 0, duration: 0.2 })
-      );
-    });
+    }, containerRef);
+
+    return () => ctx.revert();
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#FFF6F6] p-6">
+    <div ref={containerRef} className="min-h-screen bg-[#FFF6F6] p-6">
       {/* Header */}
       <div className="flex justify-between items-center mb-10 dashboard-section">
-        <h1 className="text-3xl font-bold text-[#352417]">
-          Citizen Dashboard
-        </h1>
+        <h1 className="text-3xl font-bold text-[#352417]">Citizen Dashboard</h1>
+        <button
+          onClick={handleLogout}
+          className="text-sm font-semibold text-gray-600 hover:text-black"
+        >
+          Logout
+        </button>
         <button
           onClick={() => setOpenModal(true)}
           className="bg-[#FFB0B0] px-6 py-2 rounded-lg font-semibold hover:scale-105 transition"
@@ -83,6 +97,12 @@ const CitizenDashboard = () => {
           <div
             key={i}
             ref={(el) => (cardRef.current[i] = el)}
+            onMouseEnter={() =>
+              gsap.to(cardRef.current[i], { y: -6, duration: 0.2 })
+            }
+            onMouseLeave={() =>
+              gsap.to(cardRef.current[i], { y: 0, duration: 0.2 })
+            }
             className="bg-white rounded-xl shadow p-6 text-center"
           >
             <h3 className="text-lg font-semibold text-gray-700">
@@ -122,9 +142,7 @@ const CitizenDashboard = () => {
       </section>
 
       {/* Spot Stray Modal */}
-      {openModal && (
-        <SpotStrayModal onClose={() => setOpenModal(false)} />
-      )}
+      {openModal && <SpotStrayModal onClose={() => setOpenModal(false)} />}
     </div>
   );
 };
