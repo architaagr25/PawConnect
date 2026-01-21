@@ -6,7 +6,7 @@ exports.createReport = async (req, res) => {
     const { imageUrl, animalType, description, location } = req.body;
 
     const report = new Report({
-      citizenId: req.user.id,
+      citizenId: req.user.id, // from JWT
       imageUrl,
       animalType,
       description,
@@ -15,7 +15,7 @@ exports.createReport = async (req, res) => {
       updates: [
         {
           status: "Pending",
-          message: "Report submitted successfully.",
+          message: "Report submitted successfully",
         },
       ],
     });
@@ -27,7 +27,7 @@ exports.createReport = async (req, res) => {
   }
 };
 
-// Fetch reports of logged-in citizen
+// Fetch reports for logged-in citizen
 exports.getReportsByCitizen = async (req, res) => {
   try {
     const reports = await Report.find({
