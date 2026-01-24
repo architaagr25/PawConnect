@@ -56,19 +56,25 @@ const CitizenDashboard = () => {
 
   /** Fetch Reports */
   const fetchReports = async () => {
-    try {
-      const token = localStorage.getItem("token");
+  try {
+    const token = localStorage.getItem("token");
 
-      const res = await fetch("http://localhost:5000/api/reports/my", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+    const res = await fetch("http://localhost:5000/api/reports/my", {
+      headers: { Authorization: `Bearer ${token}` },
+    });
 
-      const data = await res.json();
-      setReports(data);
-    } catch (err) {
-      console.error("Failed to fetch reports", err);
-    }
-  };
+    const data = await res.json();
+
+    // Ensure we ALWAYS store an ARRAY
+    const fixed = Array.isArray(data) ? data : data.reports || [];
+
+    setReports(fixed);
+  } catch (err) {
+    console.error("Failed to fetch reports", err);
+    setReports([]); // avoid undefined crashes
+  }
+};
+
 
   useEffect(() => {
     fetchReports();

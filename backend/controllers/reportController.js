@@ -27,6 +27,29 @@ exports.createReport = async (req, res) => {
   }
 };
 
+exports.getAllReports = async (req, res) => {
+  try {
+    const reports = await Report.find({})
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const enriched = reports.map(r => ({
+      id: r._id,
+      imageUrl: r.imageUrl,
+      animalType: r.animalType,
+      description: r.description,
+      location: r.location || { address: "Unknown" },
+      status: r.status,
+      reporterName: "Unknown",
+      createdAt: r.createdAt,
+    }));
+
+    res.json(enriched);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
 // Fetch reports for logged-in citizen
 exports.getReportsByCitizen = async (req, res) => {
   try {
