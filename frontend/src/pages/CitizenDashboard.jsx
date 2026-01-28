@@ -7,7 +7,6 @@ import { useNavigate } from "react-router-dom";
 import ReportDetailsModal from "../components/ReportDetailsModal";
 import { createPortal } from "react-dom";
 
-// ICONS (cute pastel icons)
 const statIcons = {
   submitted: "🐾",
   rescued: "❤️",
@@ -28,7 +27,7 @@ const AnimatedNumber = ({ value }) => {
         duration: 1.2,
         snap: { innerText: 1 },
         ease: "power1.out",
-      }
+      },
     );
   }, [value]);
 
@@ -54,33 +53,30 @@ const CitizenDashboard = () => {
     navigate("/login");
   };
 
-  /** Fetch Reports */
+  // 🔐 FETCH ONLY LOGGED-IN CITIZEN REPORTS
   const fetchReports = async () => {
-  try {
-    const token = localStorage.getItem("token");
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) return;
 
-    const res = await fetch("http://localhost:5000/api/reports/my", {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+      const res = await fetch("http://localhost:5000/api/reports/my", {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
 
-    const data = await res.json();
-
-    // Ensure we ALWAYS store an ARRAY
-    const fixed = Array.isArray(data) ? data : data.reports || [];
-
-    setReports(fixed);
-  } catch (err) {
-    console.error("Failed to fetch reports", err);
-    setReports([]); // avoid undefined crashes
-  }
-};
-
+      const data = await res.json();
+      setReports(Array.isArray(data) ? data : []);
+    } catch (err) {
+      console.error("Failed to fetch citizen reports", err);
+      setReports([]);
+    }
+  };
 
   useEffect(() => {
     fetchReports();
   }, []);
 
-  /** Stats */
   const stats = [
     {
       label: "Reports Submitted",
@@ -99,7 +95,6 @@ const CitizenDashboard = () => {
     },
   ];
 
-  /** GSAP Entry Animation */
   useEffect(() => {
     const ctx = gsap.context(() => {
       gsap.fromTo(
@@ -111,7 +106,7 @@ const CitizenDashboard = () => {
           stagger: 0.14,
           duration: 0.7,
           ease: "power2.out",
-        }
+        },
       );
     }, containerRef);
 
@@ -119,19 +114,13 @@ const CitizenDashboard = () => {
   }, []);
 
   return (
-    <div ref={containerRef} className="min-h-screen bg-[#FFF6F6] p-4 sm:p-6">
-
+    <div ref={containerRef} className="min-h-screen bg-[#FFF6F6] p-6">
       {/* HEADER */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 dashboard-section gap-4">
-        <h1 className="text-3xl sm:text-4xl font-bold text-[#352417]">
-          Citizen Dashboard
-        </h1>
+      <div className="flex justify-between items-center mb-8 dashboard-section">
+        <h1 className="text-4xl font-bold text-[#352417]">Citizen Dashboard</h1>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            onClick={handleLogout}
-            className="text-sm font-semibold text-gray-600 hover:text-black transition"
-          >
+        <div className="flex gap-4">
+          <button onClick={handleLogout} className="text-sm font-semibold">
             Logout
           </button>
 
@@ -144,91 +133,76 @@ const CitizenDashboard = () => {
         </div>
       </div>
 
-      {/* STATS GRID */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-10 dashboard-section">
+      {/* STATS */}
+      <section className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10 dashboard-section">
         {stats.map((stat, i) => (
           <div
             key={i}
             ref={(el) => (cardRef.current[i] = el)}
-            onMouseEnter={() =>
-              gsap.to(cardRef.current[i], { y: -8, duration: 0.2 })
-            }
-            onMouseLeave={() =>
-              gsap.to(cardRef.current[i], { y: 0, duration: 0.2 })
-            }
-            className="bg-white rounded-xl shadow p-6 text-center hover:shadow-xl transition border border-[#FFE3E3]"
+            className="bg-white rounded-xl shadow p-6 text-center border"
           >
-            <p className="text-4xl mb-1">{stat.icon}</p>
-            <h3 className="text-lg font-semibold text-gray-700">{stat.label}</h3>
+            <p className="text-4xl">{stat.icon}</p>
+            <h3 className="font-semibold">{stat.label}</h3>
             <AnimatedNumber value={stat.value} />
           </div>
         ))}
       </section>
 
-      {/* REPORTS LIST */}
+      {/* REPORTS */}
       <section className="bg-white rounded-xl shadow p-6 dashboard-section">
         <h2 className="text-xl font-bold mb-4">My Reports</h2>
 
-        <div className="grid gap-4">
-          {reports.length === 0 ? (
-            <p className="text-gray-500 text-sm">No reports yet.</p>
-          ) : (
-            reports.map((r) => (
-              <div
-                key={r._id}
-                onClick={() => setSelectedReport(r)}
-                className="flex justify-between items-center border rounded-lg p-4 hover:bg-[#FFF4F4] hover:border-[#FFB0B0] transition cursor-pointer"
-              >
-                <div>
-                  <p className="font-semibold text-[#352417]">
-                    {r.location?.address || "Unknown location"}
-                  </p>
-                  <p className="text-sm text-gray-500">
-                    {new Date(r.createdAt).toLocaleDateString()}
-                  </p>
-
-                  {/* ANIMAL TYPE */}
-                  {r.animalType && (
-                    <p className="mt-1 inline-block bg-[#FFEAEA] text-[#A44] px-3 py-1 rounded-full text-xs font-semibold">
-                      {r.animalType}
-                    </p>
-                  )}
-                </div>
-
-                <span
-                  className={`px-3 py-1 rounded-full text-sm font-semibold ${
-                    r.status === "Rescued"
-                      ? "bg-green-100 text-green-700"
-                      : "bg-yellow-100 text-yellow-700"
-                  }`}
-                >
-                  {r.status}
-                </span>
+        {reports.length === 0 ? (
+          <p className="text-gray-500">No reports yet.</p>
+        ) : (
+          reports.map((r) => (
+            <div
+              key={r._id}
+              onClick={() => setSelectedReport(r)}
+              className="flex justify-between items-center border rounded-lg p-4 mb-3 cursor-pointer hover:bg-[#FFF4F4]"
+            >
+              <div>
+                <p className="font-semibold">
+                  {r.location?.address || "Unknown location"}
+                </p>
+                <p className="text-xs text-gray-500">
+                  {new Date(r.createdAt).toLocaleString()}
+                </p>
               </div>
-            ))
-          )}
-        </div>
+
+              <span
+                className={`px-3 py-1 rounded-full text-sm font-semibold ${
+                  r.status === "Rescued"
+                    ? "bg-green-100 text-green-700"
+                    : "bg-yellow-100 text-yellow-700"
+                }`}
+              >
+                {r.status}
+              </span>
+            </div>
+          ))
+        )}
       </section>
 
-      {/* Spot Stray Modal */}
       {openModal && (
         <SpotStrayModal
           onClose={() => {
             setOpenModal(false);
-            fetchReports();
+            fetchReports(); // 🔄 refresh after submit
           }}
         />
       )}
 
-      {/* Report Details Modal */}
       {selectedReport &&
         createPortal(
           <ReportDetailsModal
-            isOpen={!!selectedReport}
             report={selectedReport}
-            onClose={() => setSelectedReport(null)}
+            onClose={() => {
+              setSelectedReport(null);
+              fetchReports(); // 🔄 refresh after updates
+            }}
           />,
-          document.body
+          document.body,
         )}
     </div>
   );

@@ -1,198 +1,91 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { MapContainer, TileLayer, Marker } from "react-leaflet";
 import gsap from "gsap";
+import ReportTimelineModal from "./ReportTimelineModal";
 
 const statusColors = {
   Pending: "bg-yellow-100 text-yellow-700",
-  "In Progress": "bg-orange-100 text-orange-700",
+  Assigned: "bg-orange-100 text-orange-700",
   Rescued: "bg-green-100 text-green-700",
-  Adopted: "bg-blue-100 text-blue-700",
 };
 
-const ReportDetailsModal = ({ isOpen, report, onClose }) => {
+const ReportDetailsModal = ({ report, onClose }) => {
   const modalRef = useRef(null);
   const boxRef = useRef(null);
-  const imageRef = useRef(null);
-  const detailsRef = useRef(null);
-  const mapRef = useRef(null);
+  const [showTimeline, setShowTimeline] = useState(false);
 
-  // ▶ Opening Animation
   useEffect(() => {
-    if (!isOpen) return;
-
-    const tl = gsap.timeline({ defaults: { ease: "power2.out" } });
-
-    tl.fromTo(
+    gsap.fromTo(
       modalRef.current,
       { opacity: 0 },
-      { opacity: 1, duration: 0.35 }
+      { opacity: 1, duration: 0.3 },
     );
+  }, []);
 
-    tl.fromTo(
-      boxRef.current,
-      { opacity: 0, scale: 0.85, y: 50 },
-      { opacity: 1, scale: 1, y: 0, duration: 0.45 },
-      0.1
-    );
-
-    tl.fromTo(
-      imageRef.current,
-      { opacity: 0, y: 25 },
-      { opacity: 1, y: 0, duration: 0.45 },
-      0.25
-    );
-
-    tl.fromTo(
-      detailsRef.current.children,
-      { opacity: 0, y: 20 },
-      {
-        opacity: 1,
-        y: 0,
-        duration: 0.35,
-        stagger: 0.08,
-      },
-      0.25
-    );
-
-    if (mapRef.current) {
-      tl.fromTo(
-        mapRef.current,
-        { opacity: 0, y: 25 },
-        { opacity: 1, y: 0, duration: 0.45 },
-        0.35
-      );
-    }
-  }, [isOpen]);
-
-  // ▶ Closing animation
-  const handleClose = () => {
-    const tl = gsap.timeline({
-      onComplete: onClose,
-    });
-
-    tl.to(boxRef.current, {
-      opacity: 0,
-      scale: 0.85,
-      y: 40,
-      duration: 0.35,
-    });
-
-    tl.to(
-      modalRef.current,
-      { opacity: 0, duration: 0.25 },
-      "-=0.15"
-    );
-  };
-
-  if (!isOpen || !report) return null;
+  if (!report) return null;
 
   return (
-    <div
-      ref={modalRef}
-      className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[9999] 
-      flex justify-center items-center p-3"
-    >
+    <>
       <div
-        ref={boxRef}
-        className="
-          bg-white w-full max-w-4xl rounded-2xl shadow-2xl 
-          overflow-hidden max-h-[90vh] flex flex-col modal-box
-        "
+        ref={modalRef}
+        className="fixed inset-0 bg-black/50 flex justify-center items-center z-50"
       >
-
-        {/* Header */}
-        <div className="flex justify-between items-center px-5 py-3 border-b bg-[#FFF1F1]">
-          <h2 className="text-xl font-bold text-[#352417]">Report Details</h2>
-          <button
-            onClick={handleClose}
-            className="text-2xl leading-none hover:scale-110 transition"
-          >
-            ✖
-          </button>
-        </div>
-
-        {/* Content */}
-        <div className="grid grid-cols-1 md:grid-cols-2 overflow-y-auto">
-
-          {/* IMAGE WITH HOVER ZOOM */}
-          <div
-            ref={imageRef}
-            className="bg-[#FFEDED] p-3 flex justify-center items-center md:h-full"
-          >
-            <div className="overflow-hidden rounded-xl w-full">
-              <img
-                src={report.imageUrl}
-                alt="Stray"
-                className="
-                  w-full max-h-[280px] md:max-h-[500px] object-cover rounded-xl 
-                  transition-transform duration-500 hover:scale-110
-                "
-              />
-            </div>
+        <div
+          ref={boxRef}
+          className="bg-white w-full max-w-3xl rounded-2xl overflow-hidden shadow-xl"
+        >
+          <div className="flex justify-between px-6 py-4 border-b">
+            <h2 className="text-xl font-bold">Report Details</h2>
+            <button onClick={onClose}>✕</button>
           </div>
 
-          {/* DETAILS */}
-          <div className="p-5 space-y-4 overflow-y-auto max-h-[65vh] md:max-h-[80vh]">
-            <div ref={detailsRef} className="space-y-4">
+          <img src={report.imageUrl} className="w-full h-64 object-cover" />
 
-              <span
-                className={`px-4 py-1 inline-block rounded-full text-sm font-semibold ${statusColors[report.status]}`}
+          <div className="p-6 space-y-4">
+            <span
+              className={`px-3 py-1 rounded-full text-sm font-semibold ${statusColors[report.status]}`}
+            >
+              {report.status}
+            </span>
+
+            <p>
+              <strong>Animal:</strong> {report.animalType}
+            </p>
+            <p>
+              <strong>Description:</strong> {report.description}
+            </p>
+            <p>
+              <strong>Location:</strong> {report.location?.address}
+            </p>
+
+            {report.location?.lat && (
+              <MapContainer
+                center={[report.location.lat, report.location.lng]}
+                zoom={15}
+                scrollWheelZoom={false}
+                className="h-48 w-full rounded-xl"
               >
-                {report.status}
-              </span>
+                <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+                <Marker position={[report.location.lat, report.location.lng]} />
+              </MapContainer>
+            )}
 
-              <div>
-                <p className="text-sm font-bold text-gray-600">Animal Type</p>
-                <p className="text-lg">{report.animalType}</p>
-              </div>
-
-              <div>
-                <p className="text-sm font-bold text-gray-600">Reported On</p>
-                <p>{new Date(report.createdAt).toLocaleString()}</p>
-              </div>
-
-              <div>
-                <p className="text-sm font-bold text-gray-600">
-                  Condition / Description
-                </p>
-                <p className="text-gray-800">
-                  {report.description || "No description provided"}
-                </p>
-              </div>
-
-              <div className="space-y-2">
-                <p className="text-sm font-bold text-gray-600">Location</p>
-                <p className="text-gray-700">{report.location?.address}</p>
-
-                {/* MAP */}
-                {report.location?.lat && (
-                  <div
-                    ref={mapRef}
-                    className="rounded-xl overflow-hidden shadow h-[180px] sm:h-[220px] w-full"
-                  >
-                    <MapContainer
-                      center={[report.location.lat, report.location.lng]}
-                      zoom={15}
-                      scrollWheelZoom={false}
-                      className="w-full h-full"
-                    >
-                      <TileLayer
-                        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                      />
-                      <Marker
-                        position={[report.location.lat, report.location.lng]}
-                      />
-                    </MapContainer>
-                  </div>
-                )}
-              </div>
-
-            </div>
+            <button
+              onClick={() => setShowTimeline(true)}
+              className="mt-4 px-5 py-2 bg-orange-600 text-white rounded-lg"
+            >
+              View Rescue Timeline
+            </button>
           </div>
-
         </div>
       </div>
-    </div>
+
+      <ReportTimelineModal
+        isOpen={showTimeline}
+        report={report}
+        onClose={() => setShowTimeline(false)}
+      />
+    </>
   );
 };
 
