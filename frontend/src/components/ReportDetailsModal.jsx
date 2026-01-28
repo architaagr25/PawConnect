@@ -39,7 +39,11 @@ const ReportDetailsModal = ({ report, onClose }) => {
             <button onClick={onClose}>✕</button>
           </div>
 
-          <img src={report.imageUrl} className="w-full h-64 object-cover" />
+          <img
+            src={report.imageUrl}
+            alt=""
+            className="w-full h-64 object-cover"
+          />
 
           <div className="p-6 space-y-4">
             <span

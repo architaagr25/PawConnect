@@ -81,7 +81,11 @@ export default function VolunteerReportDetailsModal({ report, onClose }) {
         </button>
 
         {/* Image */}
-        <img src={report.imageUrl} className="w-full h-80 object-cover" />
+        <img
+          src={report.imageUrl}
+          alt=""
+          className="w-full h-80 object-cover"
+        />
 
         {/* Badges */}
         <div className="absolute top-6 left-6 flex gap-3">

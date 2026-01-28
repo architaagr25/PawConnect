@@ -2,18 +2,16 @@ import React, { useEffect, useState } from "react";
 import VolunteerReportDetailsModal from "../components/VolunteerReportDetailsModal";
 
 export default function VolunteerDashboard() {
-  const [reports, setReports] = useState([]);
-  const [filtered, setFiltered] = useState([]);
+  const [allReports, setAllReports] = useState([]);
+  const [activeTab, setActiveTab] = useState("available"); // available | my | completed
   const [selected, setSelected] = useState(null);
 
-  const [animalFilter, setAnimalFilter] = useState("All");
-  const [sortType, setSortType] = useState("Newest");
+  const token = localStorage.getItem("token");
+  const user = JSON.parse(localStorage.getItem("user") || "{}");
 
+  // 🔹 Fetch ALL reports once
   const fetchReports = async () => {
     try {
-      const token = localStorage.getItem("token");
-      if (!token) return;
-
       const res = await fetch("http://localhost:5000/api/reports/all", {
         headers: {
           Authorization: `Bearer ${token}`,
@@ -21,16 +19,7 @@ export default function VolunteerDashboard() {
       });
 
       const data = await res.json();
-
-      const enriched = data.map((r) => ({
-        ...r,
-        severity: r.severity || "Medium",
-        distance: r.distance || (Math.random() * 5 + 1).toFixed(1),
-        timeAgo: new Date(r.createdAt).toLocaleString(),
-      }));
-
-      setReports(enriched);
-      setFiltered(enriched);
+      setAllReports(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error("Volunteer fetch error", err);
     }
@@ -40,73 +29,102 @@ export default function VolunteerDashboard() {
     fetchReports();
   }, []);
 
-  useEffect(() => {
-    let temp = [...reports];
+  // 🔹 FILTER LOGIC
+  const availableReports = allReports.filter((r) => r.status === "Pending");
 
-    if (animalFilter !== "All") {
-      temp = temp.filter(
-        (r) => r.animalType?.toLowerCase() === animalFilter.toLowerCase(),
-      );
-    }
+  const myCases = allReports.filter(
+    (r) =>
+      r.status === "Assigned" &&
+      (r.leadVolunteer === user.id || r.supportVolunteers?.includes(user.id)),
+  );
 
-    if (sortType === "Newest") {
-      temp.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-    }
+  const completedCases = allReports.filter(
+    (r) =>
+      r.status === "Rescued" &&
+      (r.leadVolunteer === user.id || r.supportVolunteers?.includes(user.id)),
+  );
 
-    setFiltered(temp);
-  }, [animalFilter, sortType, reports]);
+  const getVisibleReports = () => {
+    if (activeTab === "available") return availableReports;
+    if (activeTab === "my") return myCases;
+    if (activeTab === "completed") return completedCases;
+    return [];
+  };
+
+  const visibleReports = getVisibleReports();
 
   return (
     <div className="p-6 max-w-7xl mx-auto bg-[#FFF6F6]">
-      <h2 className="text-4xl font-extrabold text-[#a54403] mb-1">
+      <h2 className="text-4xl font-extrabold text-[#a54403] mb-4">
         Volunteer Dashboard 🐾
       </h2>
 
-      <p className="text-sm text-[#6b4f3b]">
-        {filtered.length} animals need your help
-      </p>
-
-      <div className="mt-5 flex gap-4">
-        <select
-          value={animalFilter}
-          onChange={(e) => setAnimalFilter(e.target.value)}
+      {/* TABS */}
+      <div className="flex gap-4 mb-6">
+        <button
+          onClick={() => setActiveTab("available")}
+          className={`px-4 py-2 rounded-lg ${
+            activeTab === "available" ? "bg-orange-600 text-white" : "bg-white"
+          }`}
         >
-          <option>All</option>
-          <option>Dog</option>
-          <option>Cat</option>
-          <option>Cow</option>
-          <option>Bird</option>
-        </select>
+          Available
+        </button>
 
-        <select value={sortType} onChange={(e) => setSortType(e.target.value)}>
-          <option value="Newest">Newest</option>
-        </select>
+        <button
+          onClick={() => setActiveTab("my")}
+          className={`px-4 py-2 rounded-lg ${
+            activeTab === "my" ? "bg-orange-600 text-white" : "bg-white"
+          }`}
+        >
+          My Cases
+        </button>
+
+        <button
+          onClick={() => setActiveTab("completed")}
+          className={`px-4 py-2 rounded-lg ${
+            activeTab === "completed" ? "bg-orange-600 text-white" : "bg-white"
+          }`}
+        >
+          Completed
+        </button>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-6">
-        {filtered.map((r) => (
-          <div
-            key={r.id}
-            onClick={() => setSelected(r)}
-            className="rounded-xl shadow bg-white cursor-pointer"
-          >
-            <img src={r.imageUrl} className="h-52 w-full object-cover" />
+      {/* GRID */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        {visibleReports.length === 0 ? (
+          <p className="text-gray-500">No reports here.</p>
+        ) : (
+          visibleReports.map((r) => (
+            <div
+              key={r.id}
+              onClick={() => setSelected(r)}
+              className="rounded-xl overflow-hidden shadow cursor-pointer bg-white"
+            >
+              <img
+                src={r.imageUrl}
+                className="h-52 w-full object-cover"
+                alt=""
+              />
 
-            <div className="p-3">
-              <p className="font-semibold capitalize">{r.animalType}</p>
-              <p className="text-xs text-gray-500">{r.location?.address}</p>
-              <p className="text-xs mt-1">{r.status}</p>
+              <div className="p-4">
+                <p className="font-semibold capitalize">{r.animalType}</p>
+                <p className="text-xs text-gray-500">{r.location?.address}</p>
+                <span className="inline-block mt-2 text-xs px-3 py-1 rounded-full bg-gray-100">
+                  {r.status}
+                </span>
+              </div>
             </div>
-          </div>
-        ))}
+          ))
+        )}
       </div>
 
+      {/* MODAL */}
       {selected && (
         <VolunteerReportDetailsModal
           report={selected}
           onClose={() => {
             setSelected(null);
-            fetchReports(); // 🔄 refresh after assignment
+            fetchReports(); // 🔄 refresh after any action
           }}
         />
       )}
