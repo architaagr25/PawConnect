@@ -5,6 +5,7 @@ import { Users, HandHeart, Heart } from "lucide-react";
 const ChooseRole = () => {
   const navigate = useNavigate();
   const [selectedRole, setSelectedRole] = useState(null);
+  const [loading, setLoading] = useState(false);
 
   const roles = [
     {
@@ -27,13 +28,53 @@ const ChooseRole = () => {
     },
   ];
 
-  const handleContinue = () => {
+  const handleContinue = async () => {
     if (!selectedRole) {
       alert("Please select a role to continue!");
       return;
     }
-    localStorage.setItem("activeRole", selectedRole);
-    navigate(`/dashboard/${selectedRole.toLowerCase()}`);
+
+    try {
+      setLoading(true);
+
+      const token = localStorage.getItem("token");
+      if (!token) {
+        alert("You are not logged in. Please login again.");
+        navigate("/login");
+        return;
+      }
+
+      // 🔥 Call backend to set role
+      const res = await fetch("http://localhost:5000/api/auth/set-role", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ role: selectedRole }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        alert(data.message || "Failed to set role");
+        return;
+      }
+
+      // ✅ Replace old token with new role-aware token
+      localStorage.setItem("token", data.token);
+
+      // Optional but useful
+      localStorage.setItem("user", JSON.stringify(data.user));
+
+      // 🚀 Go to dashboard
+      navigate(`/dashboard/${selectedRole.toLowerCase()}`);
+    } catch (err) {
+      console.error("Set role error:", err);
+      alert("Something went wrong. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -49,9 +90,10 @@ const ChooseRole = () => {
             PawConnect
           </button>
         </div>
+
         <p className="text-gray-800 mb-8">Choose your role to continue</p>
 
-        {/* Roles Section */}
+        {/* Roles */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {roles.map((role) => (
             <div
@@ -80,12 +122,15 @@ const ChooseRole = () => {
           ))}
         </div>
 
-        {/* Continue Button */}
+        {/* Continue */}
         <button
           onClick={handleContinue}
-          className="mt-8 w-full py-3 rounded-lg bg-gradient-to-r from-[#FFD09B] to-[#FFB0B0] text-black font-medium hover:opacity-90 transition"
+          disabled={loading}
+          className="mt-8 w-full py-3 rounded-lg bg-gradient-to-r from-[#FFD09B] to-[#FFB0B0] text-black font-medium hover:opacity-90 transition disabled:opacity-60"
         >
-          Continue as {selectedRole ? selectedRole : "—"}
+          {loading
+            ? "Setting role..."
+            : `Continue as ${selectedRole ? selectedRole : "—"}`}
         </button>
 
         {/* Switch Account */}
