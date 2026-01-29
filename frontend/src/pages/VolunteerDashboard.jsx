@@ -109,7 +109,7 @@ export default function VolunteerDashboard() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-7">
         {filtered.map((r) => (
           <div
-            key={r.id}
+            key={r._id}
             onClick={() => setSelected(r)}
             className="rounded-xl overflow-hidden shadow-md hover:shadow-xl cursor-pointer bg-white border border-[#ecdcc4] transition"
           >
