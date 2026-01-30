@@ -54,7 +54,9 @@ export default function VolunteerDashboard() {
   const visibleReports = getVisibleReports();
 
   return (
-    <div className="p-6 max-w-7xl mx-auto bg-[#FFF6F6]">
+    
+    <div className="min-h-screen w-full bg-[#FFF6F6] p-6">
+      <div className="max-w-7xl mx-auto">
       <h2 className="text-4xl font-extrabold text-[#a54403] mb-4">
         Volunteer Dashboard 🐾
       </h2>
@@ -128,6 +130,7 @@ export default function VolunteerDashboard() {
           }}
         />
       )}
+    </div>
     </div>
   );
 }
