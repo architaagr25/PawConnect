@@ -145,7 +145,7 @@ export default function MyCaseReportModal({ report, onClose, onUpdate }) {
         {!showCompletionOptions && report.status !== "Completed" && (
           <button
             onClick={handleMarkCompleted}
-            className="w-full py-3 bg-gray-800 text-white rounded-xl hover:bg-black transition"
+            className="w-full py-3 bg-orange-800 text-white rounded-xl hover:bg-orange-950 transition"
           >
             Mark Case as Completed
           </button>
