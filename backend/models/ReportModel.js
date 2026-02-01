@@ -23,6 +23,19 @@ const reportSchema = new mongoose.Schema(
       lng: Number,
       address: String,
     },
+    leadVolunteer: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "User",
+     default: null,
+    },
+
+    supportVolunteers: [
+    {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "User",
+    }
+  ],
+
     status: {
       type: String,
       enum: ["Pending", "Assigned", "Rescued"],

@@ -7,31 +7,23 @@ const User = require("../models/User");
  */
 exports.leadRescue = async (req, res) => {
   try {
-    // 🔒 Role check
     if (req.user.role !== "Volunteer") {
       return res.status(403).json({ message: "Access denied" });
     }
 
     const { reportId } = req.params;
-
-    // 🐾 Find report
     const report = await Report.findById(reportId);
-    if (!report) {
-      return res.status(404).json({ message: "Report not found" });
-    }
+    if (!report) return res.status(404).json({ message: "Report not found" });
 
-    // 🚫 Prevent re-assigning
     if (report.status !== "Pending") {
-      return res
-        .status(400)
-        .json({ message: "Report is already assigned or rescued" });
+      return res.status(400).json({ message: "This case is already assigned" });
     }
 
-    // 👤 Fetch volunteer name
     const volunteer = await User.findById(req.user.id).select("name");
 
-    // ✅ Assign rescue
     report.status = "Assigned";
+    report.leadVolunteer = req.user.id;
+
     report.updates.push({
       status: "Assigned",
       message: `Volunteer ${volunteer.name} took lead on this rescue`,
@@ -39,12 +31,42 @@ exports.leadRescue = async (req, res) => {
 
     await report.save();
 
-    res.json({
-      message: "Rescue assigned successfully",
-      report,
-    });
+    res.json({ message: "Rescue assigned", report });
   } catch (err) {
-    console.error("Lead rescue error:", err);
+    res.status(500).json({ error: err.message });
+  }
+};
+exports.joinSupport = async (req, res) => {
+  try {
+    if (req.user.role !== "Volunteer")
+      return res.status(403).json({ message: "Access denied" });
+
+    const { reportId } = req.params;
+
+    const report = await Report.findById(reportId);
+    if (!report) return res.status(404).json({ message: "Report not found" });
+
+    if (report.status === "Rescued")
+      return res.status(400).json({ message: "Report already completed" });
+
+    // Add support volunteer only if not added before
+    if (!report.supportVolunteers.includes(req.user.id)) {
+      report.supportVolunteers.push(req.user.id);
+    }
+
+    if (report.status === "Pending") {
+      report.status = "Assigned";
+    }
+
+    report.updates.push({
+      status: "Support Added",
+      message: `${req.user.name} joined as support`,
+    });
+
+    await report.save();
+
+    res.json({ message: "Joined as support", report });
+  } catch (err) {
     res.status(500).json({ error: err.message });
   }
 };
