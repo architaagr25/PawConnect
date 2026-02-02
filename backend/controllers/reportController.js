@@ -40,6 +40,9 @@ exports.getAllReports = async (req, res) => {
       status: r.status,
       leadVolunteer: r.leadVolunteer,
       supportVolunteers: r.supportVolunteers || [],
+      updates: r.updates || [], // ✅ ADD
+      treatmentDetails: r.treatmentDetails, // ✅ ADD
+      finalOutcome: r.finalOutcome, // ✅ ADD
       createdAt: r.createdAt,
     }));
 
