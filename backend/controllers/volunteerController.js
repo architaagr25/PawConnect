@@ -70,3 +70,13 @@ exports.joinSupport = async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 };
+exports.getMyCases = async (req, res) => {
+  if (req.user.role !== "Volunteer")
+    return res.status(403).json({ message: "Access denied" });
+
+  const reports = await Report.find({
+    $or: [{ leadVolunteer: req.user.id }, { supportVolunteers: req.user.id }],
+  }).sort({ createdAt: -1 });
+
+  res.json(reports);
+};

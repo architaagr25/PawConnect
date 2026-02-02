@@ -29,11 +29,9 @@ exports.createReport = async (req, res) => {
 
 exports.getAllReports = async (req, res) => {
   try {
-    const reports = await Report.find({})
-      .sort({ createdAt: -1 })
-      .lean();
+    const reports = await Report.find({}).sort({ createdAt: -1 }).lean();
 
-    const enriched = reports.map(r => ({
+    const enriched = reports.map((r) => ({
       id: r._id,
       imageUrl: r.imageUrl,
       animalType: r.animalType,
@@ -62,4 +60,40 @@ exports.getReportsByCitizen = async (req, res) => {
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
+};
+exports.addUpdate = async (req, res) => {
+  const { updateText } = req.body;
+  const report = await Report.findById(req.params.id);
+
+  report.updates.push({
+    status: report.status,
+    message: updateText,
+  });
+
+  await report.save();
+  res.json(report);
+};
+exports.addTreatment = async (req, res) => {
+  const { treatmentDetails } = req.body;
+  const report = await Report.findById(req.params.id);
+
+  report.treatmentDetails = treatmentDetails;
+
+  await report.save();
+  res.json(report);
+};
+exports.completeCase = async (req, res) => {
+  const { finalOutcome } = req.body;
+  const report = await Report.findById(req.params.id);
+
+  report.status = "Rescued";
+  report.finalOutcome = finalOutcome;
+
+  report.updates.push({
+    status: "Rescued",
+    message: `Case completed: ${finalOutcome}`,
+  });
+
+  await report.save();
+  res.json(report);
 };

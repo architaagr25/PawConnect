@@ -5,7 +5,7 @@ const updateSchema = new mongoose.Schema(
     status: String,
     message: String,
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 const reportSchema = new mongoose.Schema(
@@ -24,17 +24,27 @@ const reportSchema = new mongoose.Schema(
       address: String,
     },
     leadVolunteer: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: "User",
-     default: null,
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
     },
 
     supportVolunteers: [
-    {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: "User",
-    }
-  ],
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+      },
+    ],
+    treatmentDetails: {
+      type: String,
+      default: "",
+    },
+
+    finalOutcome: {
+      type: String,
+      enum: ["Rescued", "Sent to NGO", "Put for Adoption"],
+      default: null,
+    },
 
     status: {
       type: String,
@@ -43,7 +53,7 @@ const reportSchema = new mongoose.Schema(
     },
     updates: [updateSchema],
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 module.exports = mongoose.model("Report", reportSchema);

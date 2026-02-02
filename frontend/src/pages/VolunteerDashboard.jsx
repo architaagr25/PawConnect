@@ -4,13 +4,13 @@ import MyCaseReportModal from "../components/MyCaseReportModal";
 
 export default function VolunteerDashboard() {
   const [allReports, setAllReports] = useState([]);
-  const [activeTab, setActiveTab] = useState("available"); // available | my | completed
+  const [myCases, setMyCases] = useState([]);
+  const [activeTab, setActiveTab] = useState("available"); // FIXED typo
   const [selected, setSelected] = useState(null);
 
   const token = localStorage.getItem("token");
-  const user = JSON.parse(localStorage.getItem("user") || "{}");
 
-  // 🔹 Fetch ALL reports once
+  // 🔹 Fetch ALL reports (for Available tab)
   const fetchReports = async () => {
     try {
       const res = await fetch("http://localhost:5000/api/reports/all", {
@@ -26,28 +26,33 @@ export default function VolunteerDashboard() {
     }
   };
 
+  // 🔹 Fetch ONLY volunteer's cases (My + Completed)
+  const fetchMyCases = async () => {
+    try {
+      const res = await fetch("http://localhost:5000/api/volunteer/my-cases", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      const data = await res.json();
+      setMyCases(Array.isArray(data) ? data : []);
+    } catch (err) {
+      console.error("My cases fetch error", err);
+    }
+  };
+
   useEffect(() => {
     fetchReports();
+    fetchMyCases();
   }, []);
 
-  // 🔹 FILTER LOGIC
+  // 🔹 FILTER LOGIC (correct + backend-driven)
   const availableReports = allReports.filter((r) => r.status === "Pending");
-
-  const myCases = allReports.filter(
-    (r) =>
-      r.status === "Assigned" &&
-      (r.leadVolunteer === user.id || r.supportVolunteers?.includes(user.id)),
-  );
-
-  const completedCases = allReports.filter(
-    (r) =>
-      r.status === "Rescued" &&
-      (r.leadVolunteer === user.id || r.supportVolunteers?.includes(user.id)),
-  );
+  const assignedCases = myCases.filter((r) => r.status === "Assigned");
+  const completedCases = myCases.filter((r) => r.status === "Rescued");
 
   const getVisibleReports = () => {
     if (activeTab === "available") return availableReports;
-    if (activeTab === "my") return myCases;
+    if (activeTab === "my") return assignedCases;
     if (activeTab === "completed") return completedCases;
     return [];
   };
@@ -55,7 +60,6 @@ export default function VolunteerDashboard() {
   const visibleReports = getVisibleReports();
 
   return (
-
     <div className="min-h-screen w-full bg-[#FFF6F6] p-6">
       <div className="max-w-7xl mx-auto">
         <h2 className="text-4xl font-extrabold text-[#a54403] mb-4">
@@ -66,24 +70,31 @@ export default function VolunteerDashboard() {
         <div className="flex gap-4 mb-6">
           <button
             onClick={() => setActiveTab("available")}
-            className={`px-4 py-2 rounded-lg ${activeTab === "available" ? "bg-orange-600 text-white" : "bg-white"
-              }`}
+            className={`px-4 py-2 rounded-lg ${
+              activeTab === "available"
+                ? "bg-orange-600 text-white"
+                : "bg-white"
+            }`}
           >
             Available
           </button>
 
           <button
             onClick={() => setActiveTab("my")}
-            className={`px-4 py-2 rounded-lg ${activeTab === "my" ? "bg-orange-600 text-white" : "bg-white"
-              }`}
+            className={`px-4 py-2 rounded-lg ${
+              activeTab === "my" ? "bg-orange-600 text-white" : "bg-white"
+            }`}
           >
             My Cases
           </button>
 
           <button
             onClick={() => setActiveTab("completed")}
-            className={`px-4 py-2 rounded-lg ${activeTab === "completed" ? "bg-orange-600 text-white" : "bg-white"
-              }`}
+            className={`px-4 py-2 rounded-lg ${
+              activeTab === "completed"
+                ? "bg-orange-600 text-white"
+                : "bg-white"
+            }`}
           >
             Completed
           </button>
@@ -124,9 +135,18 @@ export default function VolunteerDashboard() {
             {activeTab === "my" ? (
               <MyCaseReportModal
                 report={selected}
+                onUpdate={(updatedReport) => {
+                  setMyCases((prev) =>
+                    prev.map((r) =>
+                      r._id === updatedReport._id ? updatedReport : r,
+                    ),
+                  );
+                  setSelected(updatedReport);
+                }}
                 onClose={() => {
                   setSelected(null);
                   fetchReports();
+                  fetchMyCases();
                 }}
               />
             ) : (
@@ -135,12 +155,12 @@ export default function VolunteerDashboard() {
                 onClose={() => {
                   setSelected(null);
                   fetchReports();
+                  fetchMyCases();
                 }}
               />
             )}
           </>
         )}
-
       </div>
     </div>
   );
