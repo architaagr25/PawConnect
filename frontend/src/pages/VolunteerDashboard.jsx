@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import VolunteerReportDetailsModal from "../components/VolunteerReportDetailsModal";
 import MyCaseReportModal from "../components/MyCaseReportModal";
+import CompletedCaseReportModal from "../components/CompletedCaseReportModal";
 
 export default function VolunteerDashboard() {
   const [allReports, setAllReports] = useState([]);
@@ -70,31 +71,28 @@ export default function VolunteerDashboard() {
         <div className="flex gap-4 mb-6">
           <button
             onClick={() => setActiveTab("available")}
-            className={`px-4 py-2 rounded-lg ${
-              activeTab === "available"
+            className={`px-4 py-2 rounded-lg ${activeTab === "available"
                 ? "bg-orange-600 text-white"
                 : "bg-white"
-            }`}
+              }`}
           >
             Available
           </button>
 
           <button
             onClick={() => setActiveTab("my")}
-            className={`px-4 py-2 rounded-lg ${
-              activeTab === "my" ? "bg-orange-600 text-white" : "bg-white"
-            }`}
+            className={`px-4 py-2 rounded-lg ${activeTab === "my" ? "bg-orange-600 text-white" : "bg-white"
+              }`}
           >
             My Cases
           </button>
 
           <button
             onClick={() => setActiveTab("completed")}
-            className={`px-4 py-2 rounded-lg ${
-              activeTab === "completed"
+            className={`px-4 py-2 rounded-lg ${activeTab === "completed"
                 ? "bg-orange-600 text-white"
                 : "bg-white"
-            }`}
+              }`}
           >
             Completed
           </button>
@@ -132,14 +130,12 @@ export default function VolunteerDashboard() {
         {/* MODAL */}
         {selected && (
           <>
-            {activeTab === "my" ? (
+            {activeTab === "my" && (
               <MyCaseReportModal
                 report={selected}
                 onUpdate={(updatedReport) => {
                   setMyCases((prev) =>
-                    prev.map((r) =>
-                      r._id === updatedReport._id ? updatedReport : r,
-                    ),
+                    prev.map((r) => (r._id === updatedReport._id ? updatedReport : r))
                   );
                   setSelected(updatedReport);
                 }}
@@ -149,7 +145,9 @@ export default function VolunteerDashboard() {
                   fetchMyCases();
                 }}
               />
-            ) : (
+            )}
+
+            {activeTab === "available" && (
               <VolunteerReportDetailsModal
                 report={selected}
                 onClose={() => {
@@ -159,6 +157,14 @@ export default function VolunteerDashboard() {
                 }}
               />
             )}
+
+            {activeTab === "completed" && (
+              <CompletedCaseReportModal
+                report={selected}
+                onClose={() => setSelected(null)}
+              />
+            )}
+
           </>
         )}
       </div>
