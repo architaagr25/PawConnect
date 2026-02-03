@@ -104,7 +104,8 @@ export default function CompletedCaseReportModal({ report, onClose }) {
 
             <p>
               <strong className="text-[#a54403]">Completed At:</strong>{" "}
-              {new Date(report.completedAt).toLocaleString()}
+             {new Date(report.updates[report.updates.length - 1].createdAt)
+        .toLocaleString()}
             </p>
           </div>
 
