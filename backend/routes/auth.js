@@ -124,4 +124,34 @@ router.post("/set-role", auth, async (req, res) => {
   }
 });
 
+// ✅ Get logged-in user details
+router.get("/me", auth, async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id).select("-password");
+    if (!user) return res.status(404).json({ message: "User not found" });
+
+    res.json({
+      id: user._id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      avatar: user.avatar || null,
+    });
+  } catch (err) {
+    console.error("ME route error:", err);
+    res.status(500).json({ message: "Server error" });
+  }
+});
+
+router.post("/set-avatar", auth, async (req, res) => {
+  const { avatar } = req.body;
+
+  const user = await User.findById(req.user.id);
+  user.avatar = avatar;
+  await user.save();
+
+  res.json({ message: "Avatar updated", avatar });
+});
+
+
 module.exports = router;
