@@ -2,6 +2,8 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { Bell } from "lucide-react";
+import { FaMapMarkerAlt, FaRegCalendarAlt } from "react-icons/fa";
+
 
 const presetAvatars = [
     "data:image/jpeg;base64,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",
@@ -63,7 +65,6 @@ export default function AdopterDashboard() {
 
   return (
     <div className="min-h-screen bg-[#F8F7F4]">
-
       {/* ---------------- NAVBAR ---------------- */}
       <nav className="flex justify-between items-center px-8 py-4 bg-white shadow">
         <div>
@@ -79,7 +80,7 @@ export default function AdopterDashboard() {
             </span>
           </div>
 
-          <div className="flex  items-center gap-2 bg-[#FFF7F2] px-3 py-1.5 rounded-full shadow cursor-pointer">
+          <div className="flex items-center gap-2 bg-[#FFF7F2] px-3 py-1.5 rounded-full shadow cursor-pointer">
             <img
               src={avatar || "/default-avatar.png"}
               className="w-8 h-8 rounded-full border"
@@ -100,7 +101,6 @@ export default function AdopterDashboard() {
       {/* PROFILE CARD */}
       <div className="max-w-7xl mx-auto -mt-20">
         <div className="bg-white shadow rounded-xl p-6 flex items-center gap-6">
-
           {/* Avatar Section */}
           <div className="relative flex flex-col items-center">
             <img
@@ -117,7 +117,7 @@ export default function AdopterDashboard() {
             </button>
           </div>
 
-          {/* Name + Email on Right Side */}
+          {/* Name + Email */}
           <div className="flex flex-col">
             <h2 className="text-2xl font-bold">{user?.name}</h2>
             <p className="text-gray-600 text-sm">{user?.email}</p>
@@ -167,6 +167,9 @@ export default function AdopterDashboard() {
           </div>
         </div>
       </div>
+
+      {/* NEW ADOPTION REPORTS */}
+      <AdoptionReports />
     </div>
   );
 }
@@ -176,6 +179,110 @@ function StatCard({ value, label, color }) {
     <div className="bg-white p-5 rounded-xl shadow text-center">
       <p className={`text-3xl font-bold ${color || ""}`}>{value}</p>
       <p className="text-gray-500">{label}</p>
+    </div>
+  );
+}
+
+/* -----------------------------------------------------
+   ADOPTION REPORTS (REDESIGNED)
+------------------------------------------------------ */
+
+function AdoptionReports() {
+  const [reports, setReports] = React.useState([]);
+
+  const fetchReports = async () => {
+    try {
+      const token = localStorage.getItem("token");
+      const res = await axios.get(
+        "http://localhost:5000/api/reports/for-adoption",
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      );
+
+      setReports(res.data);
+    } catch (err) {
+      console.log("Fetch adoption reports error:", err);
+    }
+  };
+
+  React.useEffect(() => {
+    fetchReports();
+  }, []);
+
+  return (
+    <div className="max-w-7xl mx-auto mt-16">
+      <h2 className="text-2xl font-bold text-[#9A3B00] mb-1">
+        Animals Ready for Adoption
+      </h2>
+      <p className="text-gray-600 mb-6">
+        These rescues were rehabilitated and are now looking for forever homes.
+      </p>
+
+      {reports.length === 0 && (
+        <p className="text-gray-500 italic">No animals available for adoption yet.</p>
+      )}
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        {reports.map((a) => (
+          <div
+            key={a._id}
+            className="bg-white rounded-3xl shadow-md overflow-hidden border border-gray-200"
+          >
+            {/* IMAGE */}
+            <div className="relative">
+              <img
+                src={a.imageUrl || "/placeholder.jpg"}
+                alt={a.animalType}
+                className="w-full h-64 object-cover"
+              />
+
+              {/* Status Badge */}
+              <span className="absolute top-3 left-3 bg-green-200 text-green-800 px-3 py-1 text-sm rounded-full">
+                Available
+              </span>
+            </div>
+
+            {/* CONTENT */}
+            <div className="px-6 py-5">
+              {/* Name */}
+              <h2 className="text-xl font-semibold capitalize">{a.animalType}</h2>
+              <p className="text-gray-600 text-sm mb-3">Rescue Animal</p>
+
+              {/* Location */}
+              <div className="flex items-center gap-3 text-gray-600 text-sm mb-4">
+                <span className="flex items-center gap-1">
+                  <FaMapMarkerAlt size={14} /> {a.location?.address || "Unknown"}
+                </span>
+              </div>
+
+              {/* Treatment Summary */}
+              <p className="text-gray-600 text-sm leading-relaxed mb-4">
+                {a.treatmentDetails?.summary ||
+                  "This animal has completed treatment and is ready for adoption."}
+              </p>
+
+              {/* Buttons */}
+              <div className="flex items-center justify-between gap-4">
+                <button className="flex-1 border border-gray-300 py-2 rounded-xl font-medium hover:bg-gray-100">
+                  View Details
+                </button>
+
+                <button className="flex-1 bg-[#A14100] text-white py-2 rounded-xl font-medium hover:bg-[#8f3900]">
+                  Adopt Me
+                </button>
+              </div>
+            </div>
+
+            {/* Animal Type Tag */}
+            <div className="px-6 pb-4">
+              <span className="bg-yellow-100 text-yellow-700 px-3 py-1 rounded-lg text-xs font-semibold">
+                {a.animalType}
+              </span>
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
