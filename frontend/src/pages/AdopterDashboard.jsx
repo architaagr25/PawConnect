@@ -12,86 +12,117 @@ const presetAvatars = [
 
 ];
 
+
 export default function AdopterDashboard() {
   const [user, setUser] = useState(null);
-const [avatar, setAvatar] = useState("");
+  const [avatar, setAvatar] = useState("");
 
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
 
-  // NEW: popup for upload options
+  // NEW POPUPS
   const [showIdPopup, setShowIdPopup] = useState(false);
   const [showHomePopup, setShowHomePopup] = useState(false);
+
+  // NEW VIEW POPUPS
+  const [showIdView, setShowIdView] = useState(false);
+  const [showHomeView, setShowHomeView] = useState(false);
+
+  // For replace operations
+  const [selectedHomePhoto, setSelectedHomePhoto] = useState(null);
 
   // File input refs
   const idInputRefDevice = useRef(null);
   const idInputRefCamera = useRef(null);
+  const idInputRefReplace = useRef(null);
 
   const homeInputRefDevice = useRef(null);
   const homeInputRefCamera = useRef(null);
+  const homeInputRefAddMore = useRef(null);
+  const homeInputRefReplace = useRef(null);
 
-  // Fetch user
+  // Document details
+  const [idProofUrl, setIdProofUrl] = useState(null);
+  const [homePhotos, setHomePhotos] = useState([]);
+
+  /* ----------------------------------------
+      FETCH USER + DOCUMENTS
+  ---------------------------------------- */
   const fetchUser = async () => {
-  try {
-    const token = localStorage.getItem("token");
+    try {
+      const token = localStorage.getItem("token");
 
-    const res = await axios.get("http://localhost:5000/api/auth/me", {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+      const res = await axios.get("http://localhost:5000/api/auth/me", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
 
-    setUser(res.data);
+      setUser(res.data);
 
-    // Load avatar PER USER (unique)
-    if (res.data.avatar) {
-      setAvatar(res.data.avatar);
-      localStorage.setItem("avatar_" + res.data._id, res.data.avatar);
-    } else {
-      setAvatar("");
+      if (res.data.avatar) {
+        setAvatar(res.data.avatar);
+        localStorage.setItem("avatar_" + res.data._id, res.data.avatar);
+      }
+
+      fetchDocuments();
+    } catch (err) {
+      console.log("User fetch error:", err);
     }
+  };
 
-  } catch (err) {
-    console.log("User fetch error:", err);
-  }
-};
+  const fetchDocuments = async () => {
+    try {
+      const token = localStorage.getItem("token");
 
+      const res = await axios.get(
+        "http://localhost:5000/api/adopter/documents",
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      );
+
+      setIdProofUrl(res.data.idProofUrl);
+      setHomePhotos(res.data.homePhotos);
+    } catch (err) {
+      console.log("Documents fetch error:", err);
+    }
+  };
 
   useEffect(() => {
     fetchUser();
   }, []);
 
+  /* ----------------------------------------
+      AVATAR UPDATE
+  ---------------------------------------- */
   const handleAvatarSelect = async (img) => {
     setAvatar(img);
     localStorage.setItem("avatar_" + user._id, img);
-
     setShowAvatarPicker(false);
 
     try {
       const token = localStorage.getItem("token");
-      await axios.put(
-  "http://localhost:5000/api/adopter/update-avatar",
-  { avatar: img },
-  {
-    headers: { Authorization: `Bearer ${token}` }
-  }
-);
 
+      await axios.put(
+        "http://localhost:5000/api/adopter/update-avatar",
+        { avatar: img },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
     } catch (err) {
       console.log("Avatar update error:", err);
     }
   };
 
-  /* -------------------------------------------------------
-        FILE UPLOAD HANDLING (NEW)
-  -------------------------------------------------------- */
-
+  /* ----------------------------------------
+      FILE UPLOAD
+  ---------------------------------------- */
   const uploadFile = async (file, type) => {
     const token = localStorage.getItem("token");
-
     const formData = new FormData();
+
     formData.append("file", file);
     formData.append("uploadType", type);
 
     try {
-      const res = await axios.post(
+      await axios.post(
         "http://localhost:5000/api/adopter/upload-documents",
         formData,
         {
@@ -102,11 +133,11 @@ const [avatar, setAvatar] = useState("");
         }
       );
 
-      alert(`${type === "idProof" ? "ID Proof" : "Home Photo"} uploaded successfully!`);
-
+      fetchDocuments();
+      alert("Uploaded successfully!");
     } catch (err) {
       console.log("Upload error:", err);
-      alert("Upload failed. Try again.");
+      alert("Upload failed.");
     }
   };
 
@@ -120,9 +151,109 @@ const [avatar, setAvatar] = useState("");
     if (file) uploadFile(file, "homePhotos");
   };
 
+  /* ----------------------------------------
+      DELETE + REPLACE
+  ---------------------------------------- */
+
+  // Delete ID Proof
+  const handleDeleteId = async () => {
+    try {
+      const token = localStorage.getItem("token");
+
+      await axios.delete("http://localhost:5000/api/adopter/delete-idproof", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      setIdProofUrl(null);
+      setShowIdView(false);
+    } catch (err) {
+      console.log("Delete error:", err);
+    }
+  };
+
+  // Replace ID Proof
+  const handleReplaceId = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    try {
+      const token = localStorage.getItem("token");
+      const formData = new FormData();
+
+      formData.append("file", file);
+
+      await axios.put(
+        "http://localhost:5000/api/adopter/replace-idproof",
+        formData,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "multipart/form-data",
+          },
+        }
+      );
+
+      fetchDocuments();
+      setShowIdView(false);
+    } catch (err) {
+      console.log(err);
+    }
+  };
+
+  // Delete Home Photo
+  const handleDeleteHome = async (photo) => {
+    try {
+      const token = localStorage.getItem("token");
+
+      await axios.delete(
+        "http://localhost:5000/api/adopter/delete-homephoto",
+        {
+          headers: { Authorization: `Bearer ${token}` },
+          data: { photoUrl: photo },
+        }
+      );
+
+      fetchDocuments();
+    } catch (err) {
+      console.log(err);
+    }
+  };
+
+  // Replace Home Photo
+  const handleReplaceHome = async (e) => {
+    const file = e.target.files[0];
+    if (!file || !selectedHomePhoto) return;
+
+    try {
+      const token = localStorage.getItem("token");
+      const formData = new FormData();
+
+      formData.append("file", file);
+      formData.append("oldPhoto", selectedHomePhoto);
+
+      await axios.put(
+        "http://localhost:5000/api/adopter/replace-homephoto",
+        formData,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "multipart/form-data",
+          },
+        }
+      );
+
+      fetchDocuments();
+      setShowHomeView(false);
+    } catch (err) {
+      console.log(err);
+    }
+  };
+
+  /* ----------------------------------------
+      UI STARTS
+  ---------------------------------------- */
   return (
     <div className="min-h-screen bg-[#F8F7F4]">
-
       {/* ---------------- NAVBAR ---------------- */}
       <nav className="flex justify-between items-center px-8 py-4 bg-white shadow">
         <div>
@@ -207,72 +338,41 @@ const [avatar, setAvatar] = useState("");
 
         {/* PROFILE COMPLETION */}
         <div className="bg-[#F6ECDC] mt-6 p-6 rounded-xl border border-[#E2D3B5]">
-          <h3 className="font-semibold text-[#A14100]">Complete Your Profile</h3>
+          <h3 className="font-semibold text-[#A14100]">
+            {idProofUrl || homePhotos.length > 0
+              ? "Update Your Profile"
+              : "Complete Your Profile"}
+          </h3>
+
           <p className="text-gray-600 mb-3">
             These items help speed up your adoption applications:
           </p>
 
           <div className="flex gap-4">
-
-            {/* ID PROOF BUTTON */}
             <button
               className="px-4 py-2 bg-white border rounded-lg shadow"
-              onClick={() => setShowIdPopup(true)}
+              onClick={() =>
+                idProofUrl ? setShowIdView(true) : setShowIdPopup(true)
+              }
             >
-              ID Verification
+              {idProofUrl ? "View ID Proof" : "ID Verification"}
             </button>
 
-            {/* HOME PHOTOS BUTTON */}
             <button
               className="px-4 py-2 bg-white border rounded-lg shadow"
-              onClick={() => setShowHomePopup(true)}
+              onClick={() =>
+                homePhotos.length > 0
+                  ? setShowHomeView(true)
+                  : setShowHomePopup(true)
+              }
             >
-              Home Photos
+              {homePhotos.length > 0 ? "View Home Photos" : "Home Photos"}
             </button>
-
-            {/* HIDDEN INPUTS */}
-            {/* ID - Device */}
-            <input
-              type="file"
-              accept="image/*"
-              ref={idInputRefDevice}
-              onChange={handleIdUpload}
-              style={{ display: "none" }}
-            />
-
-            {/* ID - Camera */}
-            <input
-              type="file"
-              accept="image/*"
-              capture="environment"
-              ref={idInputRefCamera}
-              onChange={handleIdUpload}
-              style={{ display: "none" }}
-            />
-
-            {/* Home - Device */}
-            <input
-              type="file"
-              accept="image/*"
-              ref={homeInputRefDevice}
-              onChange={handleHomeUpload}
-              style={{ display: "none" }}
-            />
-
-            {/* Home - Camera */}
-            <input
-              type="file"
-              accept="image/*"
-              capture="environment"
-              ref={homeInputRefCamera}
-              onChange={handleHomeUpload}
-              style={{ display: "none" }}
-            />
           </div>
         </div>
       </div>
 
-      {/* POPUP FOR ID */}
+      {/* ---------------- ID UPLOAD POPUP ---------------- */}
       {showIdPopup && (
         <UploadPopup
           title="Upload ID Proof"
@@ -283,7 +383,7 @@ const [avatar, setAvatar] = useState("");
         />
       )}
 
-      {/* POPUP FOR HOME */}
+      {/* ---------------- HOME UPLOAD POPUP ---------------- */}
       {showHomePopup && (
         <UploadPopup
           title="Upload Home Photos"
@@ -294,13 +394,165 @@ const [avatar, setAvatar] = useState("");
         />
       )}
 
-      {/* ADOPTION REPORTS */}
+      {/* Hidden Inputs */}
+      <input
+        type="file"
+        accept="image/*"
+        ref={idInputRefDevice}
+        style={{ display: "none" }}
+        onChange={handleIdUpload}
+      />
+      <input
+        type="file"
+        accept="image/*"
+        capture="environment"
+        ref={idInputRefCamera}
+        style={{ display: "none" }}
+        onChange={handleIdUpload}
+      />
+      <input
+        type="file"
+        accept="image/*"
+        ref={homeInputRefDevice}
+        style={{ display: "none" }}
+        onChange={handleHomeUpload}
+      />
+      <input
+        type="file"
+        accept="image/*"
+        capture="environment"
+        ref={homeInputRefCamera}
+        style={{ display: "none" }}
+        onChange={handleHomeUpload}
+      />
+
+      {/* Add More */}
+      <input
+        type="file"
+        accept="image/*"
+        ref={homeInputRefAddMore}
+        style={{ display: "none" }}
+        onChange={handleHomeUpload}
+      />
+
+      {/* Replace Inputs */}
+      <input
+        type="file"
+        accept="image/*"
+        ref={idInputRefReplace}
+        style={{ display: "none" }}
+        onChange={handleReplaceId}
+      />
+      <input
+        type="file"
+        accept="image/*"
+        ref={homeInputRefReplace}
+        style={{ display: "none" }}
+        onChange={handleReplaceHome}
+      />
+
+      {/* ---------------- ID VIEW POPUP ---------------- */}
+      {showIdView && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white p-6 rounded-xl w-96">
+            <h2 className="text-lg font-bold text-[#A14100] mb-3">
+              ID Proof
+            </h2>
+
+            <img
+              src={idProofUrl}
+              className="w-full h-60 object-cover rounded-lg border"
+            />
+
+            <div className="flex gap-3 mt-4">
+              <button
+                className="w-full py-2 bg-red-500 text-white rounded-lg"
+                onClick={handleDeleteId}
+              >
+                Delete
+              </button>
+
+              <button
+                className="w-full py-2 bg-blue-500 text-white rounded-lg"
+                onClick={() => idInputRefReplace.current.click()}
+              >
+                Replace
+              </button>
+            </div>
+
+            <button
+              className="w-full mt-4 py-2 bg-[#A14100] text-white rounded-lg"
+              onClick={() => setShowIdView(false)}
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ---------------- HOME VIEW POPUP ---------------- */}
+      {showHomeView && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white p-6 rounded-xl w-[500px] max-h-[80vh] overflow-y-auto">
+            <h2 className="text-lg font-bold text-[#A14100] mb-3">
+              Home Photos
+            </h2>
+
+            <div className="grid grid-cols-2 gap-3">
+              {homePhotos.map((photo, index) => (
+                <div key={index} className="relative">
+                  <img
+                    src={photo}
+                    className="w-full h-32 object-cover rounded-lg border"
+                  />
+
+                  <div className="flex gap-2 mt-2">
+                    <button
+                      className="w-1/2 bg-red-500 text-white py-1 rounded"
+                      onClick={() => handleDeleteHome(photo)}
+                    >
+                      Delete
+                    </button>
+
+                    <button
+                      className="w-1/2 bg-blue-500 text-white py-1 rounded"
+                      onClick={() => {
+                        setSelectedHomePhoto(photo);
+                        homeInputRefReplace.current.click();
+                      }}
+                    >
+                      Replace
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Add more */}
+            <button
+              className="w-full py-2 bg-green-600 text-white rounded-lg mt-4"
+              onClick={() => homeInputRefAddMore.current.click()}
+            >
+              Add More Photos
+            </button>
+
+            <button
+              className="w-full mt-4 py-2 bg-[#A14100] text-white rounded-lg"
+              onClick={() => setShowHomeView(false)}
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ADOPTION REPORTS (your existing component) */}
       <AdoptionReports />
     </div>
   );
 }
 
-/* ---------------- SMALL UPLOAD POPUP ---------------- */
+/* ---------------- REUSABLE UPLOAD POPUP ---------------- */
 function UploadPopup({ title, onClose, onDevice, onCamera, onDrive }) {
   return (
     <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-40 z-50">
@@ -341,8 +593,7 @@ function UploadPopup({ title, onClose, onDevice, onCamera, onDrive }) {
   );
 }
 
-/* ---------------- COMPONENTS ---------------- */
-
+/* ---------------- SMALL STATS CARD ---------------- */
 function StatCard({ value, label, color }) {
   return (
     <div className="bg-white p-5 rounded-xl shadow text-center">
