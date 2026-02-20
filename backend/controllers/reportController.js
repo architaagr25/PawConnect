@@ -54,6 +54,7 @@ exports.getReportsByCitizen = async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 };
+
 exports.addUpdate = async (req, res) => {
   const { updateText } = req.body;
   const report = await Report.findById(req.params.id);
@@ -73,6 +74,7 @@ exports.addUpdate = async (req, res) => {
   await report.save();
   res.json(report);
 };
+
 exports.addTreatment = async (req, res) => {
   const { treatmentDetails } = req.body;
   const report = await Report.findById(req.params.id);
@@ -87,6 +89,7 @@ exports.addTreatment = async (req, res) => {
   await report.save();
   res.json(report);
 };
+
 exports.completeCase = async (req, res) => {
   const { finalOutcome } = req.body;
   const report = await Report.findById(req.params.id);
@@ -106,4 +109,19 @@ exports.completeCase = async (req, res) => {
 
   await report.save();
   res.json(report);
+};
+
+// ------------------------------------------------------------
+// ⭐ NEW: Fetch animals ready for adoption (Adopter Dashboard)
+// ------------------------------------------------------------
+exports.getAdoptionAnimals = async (req, res) => {
+  try {
+    const animals = await Report.find({
+      finalOutcome: "Put for Adoption",
+    }).sort({ createdAt: -1 });
+
+    res.json(animals);
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch adoption animals" });
+  }
 };

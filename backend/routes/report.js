@@ -7,6 +7,7 @@ const {
   addUpdate,
   addTreatment,
   completeCase,
+  getAdoptionAnimals,
 } = require("../controllers/reportController");
 
 const router = express.Router();
@@ -17,5 +18,6 @@ router.get("/all", getAllReports);
 router.patch("/:id/addUpdate", auth, addUpdate);
 router.patch("/:id/add-treatment", auth, addTreatment);
 router.patch("/:id/complete", auth, completeCase);
-
+router.get("/adoption", getAdoptionAnimals);
+router.get("/for-adoption", getAdoptionAnimals);
 module.exports = router;

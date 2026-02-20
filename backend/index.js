@@ -26,5 +26,7 @@ app.use("/api/reports", reportRoutes);
 app.use("/api/upload", uploadRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api", protectedRoutes);
+app.use("/api/adopter", require("./routes/adopterRoutes"));
+
 
 app.listen(5000, () => console.log("Backend is running"));
