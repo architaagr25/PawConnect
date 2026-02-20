@@ -1,6 +1,3 @@
-
-
-
 import React, { useEffect, useState, useRef } from "react";
 import axios from "axios";
 import { Bell } from "lucide-react";
@@ -17,7 +14,8 @@ const presetAvatars = [
 
 export default function AdopterDashboard() {
   const [user, setUser] = useState(null);
-  const [avatar, setAvatar] = useState(localStorage.getItem("avatar") || "");
+const [avatar, setAvatar] = useState("");
+
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
 
   // NEW: popup for upload options
@@ -33,23 +31,28 @@ export default function AdopterDashboard() {
 
   // Fetch user
   const fetchUser = async () => {
-    try {
-      const token = localStorage.getItem("token");
+  try {
+    const token = localStorage.getItem("token");
 
-      const res = await axios.get("http://localhost:5000/api/auth/me", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+    const res = await axios.get("http://localhost:5000/api/auth/me", {
+      headers: { Authorization: `Bearer ${token}` },
+    });
 
-      setUser(res.data);
+    setUser(res.data);
 
-      if (!avatar && res.data.avatar) {
-        setAvatar(res.data.avatar);
-        localStorage.setItem("avatar", res.data.avatar);
-      }
-    } catch (err) {
-      console.log("User fetch error:", err);
+    // Load avatar PER USER (unique)
+    if (res.data.avatar) {
+      setAvatar(res.data.avatar);
+      localStorage.setItem("avatar_" + res.data._id, res.data.avatar);
+    } else {
+      setAvatar("");
     }
-  };
+
+  } catch (err) {
+    console.log("User fetch error:", err);
+  }
+};
+
 
   useEffect(() => {
     fetchUser();
@@ -57,19 +60,20 @@ export default function AdopterDashboard() {
 
   const handleAvatarSelect = async (img) => {
     setAvatar(img);
-    localStorage.setItem("avatar", img);
+    localStorage.setItem("avatar_" + user._id, img);
 
     setShowAvatarPicker(false);
 
     try {
       const token = localStorage.getItem("token");
       await axios.put(
-        "http://localhost:5000/api/auth/update-avatar",
-        { avatar: img },
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      );
+  "http://localhost:5000/api/adopter/update-avatar",
+  { avatar: img },
+  {
+    headers: { Authorization: `Bearer ${token}` }
+  }
+);
+
     } catch (err) {
       console.log("Avatar update error:", err);
     }
