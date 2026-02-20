@@ -9,6 +9,7 @@ export default function VolunteerDashboard() {
   const [activeTab, setActiveTab] = useState("available"); // FIXED typo
   const [selected, setSelected] = useState(null);
 
+  const user = JSON.parse(localStorage.getItem("user"));
   const token = localStorage.getItem("token");
 
   // 🔹 Fetch ALL reports (for Available tab)
@@ -45,9 +46,36 @@ export default function VolunteerDashboard() {
     fetchReports();
     fetchMyCases();
   }, []);
+  const availableReports = allReports.filter((r) => {
+    if (!r) return false;
 
-  // 🔹 FILTER LOGIC (correct + backend-driven)
-  const availableReports = allReports.filter((r) => r.status === "Pending");
+    // Hide rescued
+    if (r.status === "Rescued") return false;
+
+    // Get lead id properly
+    const leadId =
+      typeof r.leadVolunteer === "object"
+        ? r.leadVolunteer?._id
+        : r.leadVolunteer;
+
+    // Hide if current user is lead
+    if (leadId === user.id) return false;
+
+    // Hide if current user already support
+    const isSupport = r.supportVolunteers?.some((v) => {
+      const supportId = typeof v === "object" ? v._id : v;
+      return supportId === user.id;
+    });
+
+    if (isSupport) return false;
+
+    // Hide if support full
+    if (r.supportVolunteers?.length >= (r.maxSupportVolunteers || 5))
+      return false;
+
+    return true;
+  });
+
   const assignedCases = myCases.filter((r) => r.status === "Assigned");
   const completedCases = myCases.filter((r) => r.status === "Rescued");
 
@@ -71,28 +99,31 @@ export default function VolunteerDashboard() {
         <div className="flex gap-4 mb-6">
           <button
             onClick={() => setActiveTab("available")}
-            className={`px-4 py-2 rounded-lg ${activeTab === "available"
+            className={`px-4 py-2 rounded-lg ${
+              activeTab === "available"
                 ? "bg-orange-600 text-white"
                 : "bg-white"
-              }`}
+            }`}
           >
             Available
           </button>
 
           <button
             onClick={() => setActiveTab("my")}
-            className={`px-4 py-2 rounded-lg ${activeTab === "my" ? "bg-orange-600 text-white" : "bg-white"
-              }`}
+            className={`px-4 py-2 rounded-lg ${
+              activeTab === "my" ? "bg-orange-600 text-white" : "bg-white"
+            }`}
           >
             My Cases
           </button>
 
           <button
             onClick={() => setActiveTab("completed")}
-            className={`px-4 py-2 rounded-lg ${activeTab === "completed"
+            className={`px-4 py-2 rounded-lg ${
+              activeTab === "completed"
                 ? "bg-orange-600 text-white"
                 : "bg-white"
-              }`}
+            }`}
           >
             Completed
           </button>
@@ -105,7 +136,7 @@ export default function VolunteerDashboard() {
           ) : (
             visibleReports.map((r) => (
               <div
-                key={r.id}
+                key={r._id}
                 onClick={() => setSelected(r)}
                 className="rounded-xl overflow-hidden shadow cursor-pointer bg-white"
               >
@@ -135,7 +166,9 @@ export default function VolunteerDashboard() {
                 report={selected}
                 onUpdate={(updatedReport) => {
                   setMyCases((prev) =>
-                    prev.map((r) => (r._id === updatedReport._id ? updatedReport : r))
+                    prev.map((r) =>
+                      r._id === updatedReport._id ? updatedReport : r,
+                    ),
                   );
                   setSelected(updatedReport);
                 }}
@@ -150,11 +183,12 @@ export default function VolunteerDashboard() {
             {activeTab === "available" && (
               <VolunteerReportDetailsModal
                 report={selected}
-                onClose={() => {
-                  setSelected(null);
+                onSuccess={() => {
                   fetchReports();
                   fetchMyCases();
+                  setSelected(null);
                 }}
+                onClose={() => setSelected(null)}
               />
             )}
 
@@ -164,7 +198,6 @@ export default function VolunteerDashboard() {
                 onClose={() => setSelected(null)}
               />
             )}
-
           </>
         )}
       </div>

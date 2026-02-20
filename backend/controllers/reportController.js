@@ -29,24 +29,12 @@ exports.createReport = async (req, res) => {
 
 exports.getAllReports = async (req, res) => {
   try {
-    const reports = await Report.find({}).sort({ createdAt: -1 }).lean();
+    const reports = await Report.find({})
+      .populate("leadVolunteer", "name")
+      .populate("supportVolunteers", "name")
+      .sort({ createdAt: -1 });
 
-    const enriched = reports.map((r) => ({
-      id: r._id,
-      imageUrl: r.imageUrl,
-      animalType: r.animalType,
-      description: r.description,
-      location: r.location || { address: "Unknown" },
-      status: r.status,
-      leadVolunteer: r.leadVolunteer,
-      supportVolunteers: r.supportVolunteers || [],
-      updates: r.updates || [],
-      treatmentDetails: r.treatmentDetails,
-      finalOutcome: r.finalOutcome,
-      createdAt: r.createdAt,
-    }));
-
-    res.json(enriched);
+    res.json(reports); // 🔥 send original reports with _id
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -56,8 +44,12 @@ exports.getAllReports = async (req, res) => {
 exports.getReportsByCitizen = async (req, res) => {
   try {
     const reports = await Report.find({
-      citizenId: req.user.id,
-    }).sort({ createdAt: -1 });
+      citizenId: req.user.id, // ✅ restore filtering
+    })
+      .populate("leadVolunteer", "name")
+      .populate("supportVolunteers", "name")
+      .sort({ createdAt: -1 })
+      .lean();
 
     res.json(reports);
   } catch (err) {
@@ -68,6 +60,13 @@ exports.getReportsByCitizen = async (req, res) => {
 exports.addUpdate = async (req, res) => {
   const { updateText } = req.body;
   const report = await Report.findById(req.params.id);
+  if (!report) return res.status(404).json({ message: "Report not found" });
+
+  if (report.leadVolunteer?.toString() !== req.user.id) {
+    return res
+      .status(403)
+      .json({ message: "Only lead volunteer can add updates" });
+  }
 
   report.updates.push({
     status: report.status,
@@ -81,6 +80,11 @@ exports.addUpdate = async (req, res) => {
 exports.addTreatment = async (req, res) => {
   const { treatmentDetails } = req.body;
   const report = await Report.findById(req.params.id);
+  if (!report) return res.status(404).json({ message: "Report not found" });
+
+  if (report.leadVolunteer?.toString() !== req.user.id) {
+    return res.status(403).json({ message: "Only lead can add treatment" });
+  }
 
   report.treatmentDetails = treatmentDetails;
 
@@ -91,6 +95,11 @@ exports.addTreatment = async (req, res) => {
 exports.completeCase = async (req, res) => {
   const { finalOutcome } = req.body;
   const report = await Report.findById(req.params.id);
+  if (!report) return res.status(404).json({ message: "Report not found" });
+
+  if (report.leadVolunteer?.toString() !== req.user.id) {
+    return res.status(403).json({ message: "Only lead can complete case" });
+  }
 
   report.status = "Rescued";
   report.finalOutcome = finalOutcome;
@@ -111,8 +120,7 @@ exports.getAdoptionAnimals = async (req, res) => {
   try {
     const animals = await Report.find({
       finalOutcome: "Put for Adoption",
-    })
-      .sort({ createdAt: -1 });
+    }).sort({ createdAt: -1 });
 
     res.json(animals);
   } catch (err) {

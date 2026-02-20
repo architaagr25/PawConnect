@@ -8,11 +8,17 @@ export default function VolunteerReportDetailsModal({ report, onClose }) {
   const token = localStorage.getItem("token");
 
   const handleLeadRescue = async () => {
+    if (!report?._id) {
+      console.error("Invalid report ID:", report);
+      alert("Something went wrong. Invalid report.");
+      return;
+    }
+
     try {
       setLoading(true);
 
       const res = await fetch(
-        `http://localhost:5000/api/volunteer/lead/${report.id}`,
+        `http://localhost:5000/api/volunteer/lead/${report._id}`,
         {
           method: "POST",
           headers: {
@@ -29,6 +35,8 @@ export default function VolunteerReportDetailsModal({ report, onClose }) {
       }
 
       alert("✅ Rescue assigned successfully");
+
+      // Close modal and let parent refresh
       onClose();
     } catch (err) {
       console.error("Lead rescue error:", err);
@@ -39,11 +47,17 @@ export default function VolunteerReportDetailsModal({ report, onClose }) {
   };
 
   const handleJoinSupport = async () => {
+    if (!report?._id) {
+      console.error("Invalid report ID:", report);
+      alert("Something went wrong. Invalid report.");
+      return;
+    }
+
     try {
       setLoading(true);
 
       const res = await fetch(
-        `http://localhost:5000/api/volunteer/support/${report.id}`,
+        `http://localhost:5000/api/volunteer/support/${report._id}`,
         {
           method: "POST",
           headers: {
@@ -60,6 +74,8 @@ export default function VolunteerReportDetailsModal({ report, onClose }) {
       }
 
       alert("🤝 Joined as support");
+
+      // Close modal and let parent refresh
       onClose();
     } catch (err) {
       console.error("Support error:", err);
@@ -111,25 +127,59 @@ export default function VolunteerReportDetailsModal({ report, onClose }) {
           >
             Open in Google Maps
           </a>
+          {/* Volunteer Info */}
+          <div className="mt-4 space-y-2">
+            <p className="text-sm text-gray-700">
+              <strong>Lead Volunteer:</strong>{" "}
+              {report.leadVolunteer?.name || "Not Assigned"}
+            </p>
 
-          {/* ACTIONS */}
-          <div className="flex gap-4 mt-6">
-            <button
-              disabled={loading || report.status === "Rescued"}
-              onClick={handleLeadRescue}
-              className="flex-1 py-3 bg-orange-700 text-white rounded-xl disabled:opacity-50"
-            >
-              Lead Rescue
-            </button>
-
-            <button
-              disabled={loading || report.status === "Rescued"}
-              onClick={handleJoinSupport}
-              className="flex-1 py-3 bg-gray-200 rounded-xl disabled:opacity-50"
-            >
-              Join as Support
-            </button>
+            <p className="text-sm text-gray-700">
+              <strong>Support Volunteers:</strong>{" "}
+              {report.supportVolunteers?.length > 0
+                ? report.supportVolunteers.map((v) => v.name).join(", ")
+                : "None"}
+            </p>
           </div>
+          {report.status !== "Rescued" && (
+            <div className="flex gap-4 mt-6">
+              {/* Lead Button */}
+              {!report.leadVolunteer ? (
+                <button
+                  disabled={loading}
+                  onClick={handleLeadRescue}
+                  className="flex-1 py-3 bg-orange-700 text-white rounded-xl disabled:opacity-50"
+                >
+                  Lead Rescue
+                </button>
+              ) : (
+                <button
+                  disabled
+                  className="flex-1 py-3 bg-orange-700 text-white rounded-xl opacity-50 cursor-not-allowed"
+                >
+                  Lead already assigned
+                </button>
+              )}
+
+              {/* Support Button */}
+              {report.supportVolunteers?.length >= 5 ? (
+                <button
+                  disabled
+                  className="flex-1 py-3 bg-gray-200 rounded-xl opacity-50 cursor-not-allowed"
+                >
+                  Support Full
+                </button>
+              ) : (
+                <button
+                  disabled={loading}
+                  onClick={handleJoinSupport}
+                  className="flex-1 py-3 bg-gray-200 rounded-xl disabled:opacity-50"
+                >
+                  Join as Support
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>

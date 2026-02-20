@@ -29,7 +29,9 @@ export default function MyCaseReportModal({ report, onClose, onUpdate }) {
 
       if (!res.ok) {
         const text = await res.text();
-        console.error("Server error:", text);
+        alert(
+          text.message || "Only the Lead Volunteer can perform this action",
+        );
         return;
       }
 
@@ -59,7 +61,9 @@ export default function MyCaseReportModal({ report, onClose, onUpdate }) {
 
       if (!res.ok) {
         const text = await res.text();
-        console.error("Server error:", text);
+        alert(
+          text.message || "Only the Lead Volunteer can perform this action",
+        );
         return;
       }
 
@@ -90,12 +94,15 @@ export default function MyCaseReportModal({ report, onClose, onUpdate }) {
 
       if (!res.ok) {
         const text = await res.text();
-        console.error("Server error:", text);
+        alert(
+          text.message || "Only the Lead Volunteer can perform this action",
+        );
         return;
       }
 
       const data = await res.json();
       onUpdate(data);
+      setShowCompletionOptions(false);
       onClose();
     } catch (err) {
       console.error("Fetch failed:", err);
@@ -145,7 +152,7 @@ export default function MyCaseReportModal({ report, onClose, onUpdate }) {
             </p>
             <p>
               <strong className="text-gray-700">Lead Volunteer:</strong>{" "}
-              {report.leadVolunteer?.name || "You"}
+              {report.leadVolunteer?.name || "Not Assigned"}
             </p>
           </div>
 
@@ -204,7 +211,7 @@ export default function MyCaseReportModal({ report, onClose, onUpdate }) {
           </div>
 
           {/* COMPLETE CASE */}
-          {!showCompletionOptions && report.status !== "Completed" && (
+          {!showCompletionOptions && report.status !== "Rescued" && (
             <button
               onClick={handleMarkCompleted}
               className="w-full py-3 bg-orange-800 text-white rounded-xl hover:bg-orange-950 transition"
