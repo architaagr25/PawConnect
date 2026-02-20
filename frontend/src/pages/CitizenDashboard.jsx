@@ -89,8 +89,8 @@ const CitizenDashboard = () => {
       icon: statIcons.rescued,
     },
     {
-      label: "Pending Reports",
-      value: reports.filter((r) => r.status === "Pending").length,
+      label: "Active Reports",
+      value: reports.filter((r) => r.status !== "Rescued").length,
       icon: statIcons.pending,
     },
   ];
@@ -174,8 +174,11 @@ const CitizenDashboard = () => {
                 className={`px-3 py-1 rounded-full text-sm font-semibold ${
                   r.status === "Rescued"
                     ? "bg-green-100 text-green-700"
-                    : "bg-yellow-100 text-yellow-700"
-                }`}
+                    : r.status === "Assigned"
+                      ? "bg-blue-100 text-blue-700"
+                      : "bg-yellow-100 text-yellow-700"
+                }
+`}
               >
                 {r.status}
               </span>

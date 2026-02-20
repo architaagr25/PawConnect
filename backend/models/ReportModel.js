@@ -35,6 +35,11 @@ const reportSchema = new mongoose.Schema(
         ref: "User",
       },
     ],
+    maxSupportVolunteers: {
+      type: Number,
+      default: 5,
+    },
+
     treatmentDetails: {
       type: String,
       default: "",

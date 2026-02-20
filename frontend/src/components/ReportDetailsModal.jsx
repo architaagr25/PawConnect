@@ -15,7 +15,11 @@ const ReportDetailsModal = ({ report, onClose }) => {
   const [showTimeline, setShowTimeline] = useState(false);
 
   useEffect(() => {
-    gsap.fromTo(modalRef.current, { opacity: 0 }, { opacity: 1, duration: 0.3 });
+    gsap.fromTo(
+      modalRef.current,
+      { opacity: 0 },
+      { opacity: 1, duration: 0.3 },
+    );
     gsap.fromTo(boxRef.current, { scale: 0.95 }, { scale: 1, duration: 0.3 });
   }, []);
 
@@ -79,6 +83,31 @@ const ReportDetailsModal = ({ report, onClose }) => {
             <p>
               <strong>Location:</strong> {report.location?.address}
             </p>
+            {/* VOLUNTEER INFO */}
+            <div className="bg-gray-50 border rounded-xl p-4 text-sm space-y-2">
+              <p>
+                <strong>Lead Volunteer:</strong>{" "}
+                {report.leadVolunteer?.name || "Not Assigned Yet"}
+              </p>
+
+              <p>
+                <strong>Support Volunteers:</strong>{" "}
+                {report.supportVolunteers?.length > 0
+                  ? report.supportVolunteers.map((v) => v.name).join(", ")
+                  : "None"}
+              </p>
+            </div>
+            {report.status === "Rescued" && report.finalOutcome && (
+              <div className="bg-green-50 border border-green-200 rounded-xl p-4 text-sm">
+                <strong>Final Outcome:</strong> {report.finalOutcome}
+              </div>
+            )}
+            {report.treatmentDetails && (
+              <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 text-sm">
+                <strong>Treatment Details:</strong>
+                <p className="mt-1">{report.treatmentDetails}</p>
+              </div>
+            )}
 
             {report.location?.lat && (
               <div className="mt-3">
@@ -89,7 +118,9 @@ const ReportDetailsModal = ({ report, onClose }) => {
                   className="h-40 sm:h-48 w-full rounded-xl"
                 >
                   <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-                  <Marker position={[report.location.lat, report.location.lng]} />
+                  <Marker
+                    position={[report.location.lat, report.location.lng]}
+                  />
                 </MapContainer>
               </div>
             )}
