@@ -62,11 +62,10 @@ exports.addUpdate = async (req, res) => {
   const report = await Report.findById(req.params.id);
   if (!report) return res.status(404).json({ message: "Report not found" });
 
-  if (report.leadVolunteer?.toString() !== req.user.id) {
-    return res
-      .status(403)
-      .json({ message: "Only lead volunteer can add updates" });
-  }
+  const leadId = report.leadVolunteer?._id ? report.leadVolunteer._id.toString() : report.leadVolunteer?.toString();
+if (leadId !== req.user.id) {
+  return res.status(403).json({ message: "Only lead volunteer can add updates" });
+}
 
   report.updates.push({
     status: report.status,
@@ -82,9 +81,10 @@ exports.addTreatment = async (req, res) => {
   const report = await Report.findById(req.params.id);
   if (!report) return res.status(404).json({ message: "Report not found" });
 
-  if (report.leadVolunteer?.toString() !== req.user.id) {
-    return res.status(403).json({ message: "Only lead can add treatment" });
-  }
+  const leadId = report.leadVolunteer?._id ? report.leadVolunteer._id.toString() : report.leadVolunteer?.toString();
+if (leadId !== req.user.id) {
+  return res.status(403).json({ message: "Only lead volunteer can add treatment" });
+}
 
   report.treatmentDetails = treatmentDetails;
 
@@ -96,10 +96,10 @@ exports.completeCase = async (req, res) => {
   const { finalOutcome } = req.body;
   const report = await Report.findById(req.params.id);
   if (!report) return res.status(404).json({ message: "Report not found" });
-
-  if (report.leadVolunteer?.toString() !== req.user.id) {
-    return res.status(403).json({ message: "Only lead can complete case" });
-  }
+const leadId = report.leadVolunteer?._id ? report.leadVolunteer._id.toString() : report.leadVolunteer?.toString();
+if (leadId !== req.user.id) {
+  return res.status(403).json({ message: "Only lead volunteer can complete case" });
+}
 
   report.status = "Rescued";
   report.finalOutcome = finalOutcome;

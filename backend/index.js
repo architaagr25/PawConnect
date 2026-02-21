@@ -1,8 +1,10 @@
 require("dotenv").config();
-
+const http = require("http");
+const { Server } = require("socket.io");
 const express = require("express");
 const cors = require("cors");
 const mongoose = require("mongoose");
+const path = require("path");
 
 const protectedRoutes = require("./routes/protected");
 const authRoutes = require("./routes/auth");
@@ -10,45 +12,80 @@ const reportRoutes = require("./routes/report");
 const uploadRoutes = require("./routes/upload");
 const volunteerRoutes = require("./routes/volunteer");
 const adopterRoutes = require("./routes/adopterRoutes");
+const chatRoutes = require("./routes/chat"); // added chat
 
 const app = express();
 
-// Test route
-app.get("/", (req, res) => {
-  res.send("Hello");
-});
-
+// Middleware
 app.use(cors());
-
-const path = require("path");
-
-// ✅ Serve private uploads
+app.use(express.json());
 app.use(
   "/uploads/private",
   express.static(path.join(__dirname, "uploads/private"))
 );
 
-app.use(express.json());
+// Test route
+app.get("/", (req, res) => res.send("Hello"));
 
+// MongoDB connection
 mongoose
   .connect(process.env.MONGO_URI)
   .then(() => console.log("✅ Connected to MongoDB"))
   .catch((err) => console.error("❌ Failed to connect:", err));
 
-/* ------------------- ROUTES ------------------- */
-
-// IMPORTANT ORDER FIX
+// Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/volunteer", volunteerRoutes);
 app.use("/api/reports", reportRoutes);
 app.use("/api/upload", uploadRoutes);
-
-// ⭐ Place adopter routes BEFORE protected generic routes
 app.use("/api/adopter", adopterRoutes);
-
-// LAST → protected routes
+app.use("/api/chat", chatRoutes); // chat
 app.use("/api", protectedRoutes);
 
-/* ------------------------------------------------ */
+// Create HTTP server
+const server = http.createServer(app);
 
-app.listen(5000, () => console.log("Backend is running"));
+// Socket.IO
+const io = new Server(server, {
+  cors: { origin: "http://localhost:3000", methods: ["GET", "POST"] },
+});
+
+io.on("connection", (socket) => {
+  console.log("Volunteer connected", socket.id);
+
+  // Join a chat room
+  socket.on("joinRoom", (roomId) => {
+    socket.join(roomId);
+    console.log(`Socket ${socket.id} joined room ${roomId}`);
+  });
+
+  // Send message via socket
+  socket.on("sendMessage", async ({ roomId, message, senderId, senderName }) => {
+  const Chat = require("./models/ChatModel");
+  try {
+    const chat = await Chat.findById(roomId);
+    if (!chat || chat.status === "closed") return;
+
+    const msg = { sender: senderId, senderName, text: message, timestamp: new Date() };
+    chat.messages.push(msg);
+    await chat.save();
+
+    io.to(roomId).emit("receiveMessage", msg);
+  } catch (err) {
+    console.error("Socket sendMessage error:", err.message);
+  }
+});
+
+  socket.on("disconnect", () => {
+    console.log("Volunteer disconnected", socket.id);
+  });
+});
+
+// Export io for other modules
+module.exports.io = io;
+module.exports.app = app;
+module.exports.server = server;
+
+// Start server
+const PORT = process.env.PORT || 5000;
+server.listen(PORT, () => console.log(`Backend running on port ${PORT}`));

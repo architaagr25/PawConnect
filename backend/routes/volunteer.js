@@ -1,15 +1,13 @@
 const express = require("express");
 const auth = require("../middleware/auth");
-const {
-  leadRescue,
-  joinSupport,
-  getMyCases,
-} = require("../controllers/volunteerController");
+const VolunteerController = require("../controllers/volunteerController");
 
 const router = express.Router();
 
-router.post("/lead/:reportId", auth, leadRescue);
-router.post("/support/:reportId", auth, joinSupport);
-router.get("/my-cases", auth, getMyCases);
+// Volunteer routes
+router.post("/lead/:reportId", auth, VolunteerController.leadRescue);
+router.post("/support/:reportId", auth, VolunteerController.joinSupport);
+router.get("/my-cases", auth, VolunteerController.getMyCases);
+router.patch("/complete/:reportId", auth, VolunteerController.completeCase);
 
 module.exports = router;
