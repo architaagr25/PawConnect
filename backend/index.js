@@ -9,6 +9,7 @@ const authRoutes = require("./routes/auth");
 const reportRoutes = require("./routes/report");
 const uploadRoutes = require("./routes/upload");
 const volunteerRoutes = require("./routes/volunteer");
+const adoptionRoutes = require("./routes/adoptionRoutes");
 
 const app = express();
 app.get("/", (req, res) => {
@@ -27,6 +28,6 @@ app.use("/api/upload", uploadRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api", protectedRoutes);
 app.use("/api/adopter", require("./routes/adopterRoutes"));
-
+app.use("/api/adoption", adoptionRoutes);
 
 app.listen(5000, () => console.log("Backend is running"));
