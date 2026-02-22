@@ -12,6 +12,7 @@ const reportRoutes = require("./routes/report");
 const uploadRoutes = require("./routes/upload");
 const volunteerRoutes = require("./routes/volunteer");
 const adopterRoutes = require("./routes/adopterRoutes");
+const adoptionRoutes = require("./routes/adoptionRoutes");
 const chatRoutes = require("./routes/chat"); // added chat
 
 const app = express();
