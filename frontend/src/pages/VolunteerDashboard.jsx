@@ -137,21 +137,41 @@ export default function VolunteerDashboard() {
             visibleReports.map((r) => (
               <div
                 key={r._id}
-                onClick={() => setSelected(r)}
-                className="rounded-xl overflow-hidden shadow cursor-pointer bg-white"
+                className="rounded-xl overflow-hidden shadow bg-white"
               >
                 <img
                   src={r.imageUrl}
-                  className="h-52 w-full object-cover"
+                  className="h-52 w-full object-cover cursor-pointer"
                   alt=""
+                  onClick={() => setSelected(r)}
                 />
 
                 <div className="p-4">
                   <p className="font-semibold capitalize">{r.animalType}</p>
                   <p className="text-xs text-gray-500">{r.location?.address}</p>
+
                   <span className="inline-block mt-2 text-xs px-3 py-1 rounded-full bg-gray-100">
                     {r.status}
                   </span>
+
+                  {/* 🔥 NEW BUTTONS */}
+                  {activeTab === "my" && (
+                    <div className="flex gap-2 mt-3">
+                      <button
+                        onClick={() => setSelected({ ...r, openChat: false })}
+                        className="flex-1 py-2 bg-gray-200 rounded-lg text-sm"
+                      >
+                        View
+                      </button>
+
+                      <button
+                        onClick={() => setSelected({ ...r, openChat: true })}
+                        className="flex-1 py-2 bg-orange-600 text-white rounded-lg text-sm"
+                      >
+                        Chat
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             ))
@@ -164,6 +184,7 @@ export default function VolunteerDashboard() {
             {activeTab === "my" && (
               <MyCaseReportModal
                 report={selected}
+                openChatInitially={selected?.openChat}
                 onUpdate={(updatedReport) => {
                   setMyCases((prev) =>
                     prev.map((r) =>
