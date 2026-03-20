@@ -85,3 +85,19 @@ exports.updateApplication = async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 };
+// GET all adoption applications for logged in user
+exports.getMyApplications = async (req, res) => {
+  try {
+    const apps = await AdoptionApplication.find({ adopterId: req.user.id })
+      .populate({
+        path: "reportId",
+        model: "Report",
+        select: "animalName breed species imageUrl caseId finalOutcome",
+      })
+      .sort({ createdAt: -1 });
+
+    res.json(apps);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};

@@ -30,6 +30,7 @@ exports.createReport = async (req, res) => {
 exports.getAllReports = async (req, res) => {
   try {
     const reports = await Report.find({})
+      .populate("citizenId", "name") 
       .populate("leadVolunteer", "name")
       .populate("supportVolunteers", "name")
       .sort({ createdAt: -1 });
@@ -46,6 +47,7 @@ exports.getReportsByCitizen = async (req, res) => {
     const reports = await Report.find({
       citizenId: req.user.id, // ✅ restore filtering
     })
+      .populate("citizenId", "name") 
       .populate("leadVolunteer", "name")
       .populate("supportVolunteers", "name")
       .sort({ createdAt: -1 })

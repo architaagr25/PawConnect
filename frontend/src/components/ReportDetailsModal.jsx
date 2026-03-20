@@ -15,6 +15,7 @@ const ReportDetailsModal = ({ report, onClose }) => {
   const [showTimeline, setShowTimeline] = useState(false);
 
   useEffect(() => {
+    if (!modalRef.current || !boxRef.current) return;
     gsap.fromTo(
       modalRef.current,
       { opacity: 0 },
