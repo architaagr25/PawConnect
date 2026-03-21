@@ -122,7 +122,7 @@ exports.getAdoptionAnimals = async (req, res) => {
   try {
     const animals = await Report.find({
       finalOutcome: "Put for Adoption",
-    }).sort({ createdAt: -1 });
+    }).populate("citizenId", "name email") .sort({ createdAt: -1 });
 
     res.json(animals);
   } catch (err) {

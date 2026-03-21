@@ -781,7 +781,7 @@ function DetailsModal({ selectedAnimal, setShowDetails, setShowModal }) {
 
           <p>
             <span className="font-semibold">Reported By:</span>{" "}
-            {selectedAnimal.citizenId.name || "Anonymous"}
+            {selectedAnimal.citizenId?.name || "Anonymous"}
           </p>
 
           <p>

@@ -92,7 +92,14 @@ exports.getMyApplications = async (req, res) => {
       .populate({
         path: "reportId",
         model: "Report",
-        select: "animalName breed species imageUrl caseId finalOutcome",
+        select:"animalType citizenId breed species imageUrl caseId finalOutcome",
+        populate: 
+          [{path: "citizenId", // populate reporter info
+          select: "name email",},
+          { path: "leadVolunteer", select: "name" },
+          { path: "supportVolunteers", select: "name" },
+        ],
+        
       })
       .sort({ createdAt: -1 });
 
