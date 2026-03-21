@@ -604,6 +604,7 @@ function StatCard({ value, label, color }) {
 ------------------------------------------------------ */
 function AdoptionReports() {
   const [reports, setReports] = React.useState([]);
+  const [myRequests, setMyRequests] = React.useState([]);
   const [showModal, setShowModal] = React.useState(false);
   const [showDetails, setShowDetails] = React.useState(false);
   const [selectedAnimal, setSelectedAnimal] = React.useState(null);
@@ -623,9 +624,22 @@ function AdoptionReports() {
       console.log("Fetch adoption reports error:", err);
     }
   };
+  const fetchMyRequests = async () => {
+    try {
+      const token = localStorage.getItem("token");
+      const res = await axios.get("http://localhost:5000/api/adoption/my", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      setMyRequests(res.data);
+    } catch (err) {
+      console.log("Fetch my requests error:", err);
+    }
+  };
 
   React.useEffect(() => {
     fetchReports();
+    fetchMyRequests();
   }, []);
 
   const openModal = (animal) => {
@@ -637,7 +651,9 @@ function AdoptionReports() {
     setSelectedAnimal(animal);
     setShowDetails(true);
   };
+  const appliedIds = myRequests.map((r) => r.reportId?._id);
 
+  const filteredReports = reports.filter((r) => !appliedIds.includes(r._id));
   return (
     <div className="max-w-7xl mx-auto mt-16">
       <h2 className="text-2xl font-bold text-[#9A3B00] mb-1">
@@ -654,7 +670,7 @@ function AdoptionReports() {
       )}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-        {reports.map((a) => (
+        {filteredReports.map((a) => (
           <div
             key={a._id}
             className="
@@ -765,7 +781,7 @@ function DetailsModal({ selectedAnimal, setShowDetails, setShowModal }) {
 
           <p>
             <span className="font-semibold">Reported By:</span>{" "}
-            {selectedAnimal.citizenId.name|| "Anonymous"}
+            {selectedAnimal.citizenId.name || "Anonymous"}
           </p>
 
           <p>
@@ -776,8 +792,7 @@ function DetailsModal({ selectedAnimal, setShowDetails, setShowModal }) {
           <div>
             <h3 className="font-semibold text-lg mb-1">Treatment Summary</h3>
             <p className="bg-gray-100 p-3 rounded-lg">
-              {selectedAnimal.treatmentDetails ||
-                "No summary available."}
+              {selectedAnimal.treatmentDetails || "No summary available."}
             </p>
           </div>
 
