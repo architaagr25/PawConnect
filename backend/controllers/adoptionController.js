@@ -92,7 +92,7 @@ exports.getMyApplications = async (req, res) => {
       .populate({
         path: "reportId",
         model: "Report",
-        select:"animalType citizenId breed species imageUrl caseId finalOutcome",
+        select:"animalType leadVolunteer description location citizenId breed species imageUrl caseId finalOutcome",
         populate: 
           [{path: "citizenId", // populate reporter info
           select: "name email",},
