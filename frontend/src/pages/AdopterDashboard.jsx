@@ -544,6 +544,37 @@ export default function AdopterDashboard() {
 
       {/*my adoption request*/}
       <MyAdoptionRequests />
+
+      {/* Fixed Footer */}
+<footer
+  className="
+     bottom-0 left-0 w-full
+    bg-orange-200/40 backdrop-blur-md
+    h-16 flex items-center
+    shadow-[0_-2px_8px_rgba(0,0,0,0.1)]
+    border-t border-orange-300
+    z-50
+  "
+>
+  <div className="w-full max-w-7xl mx-auto px-6 flex justify-between items-center text-gray-800">
+
+    {/* Left */}
+    <div className="font-bold text-lg">PawConnect</div>
+
+    {/* Center */}
+    <div className="text-sm text-center hidden sm:block">
+      Helping animals find their forever homes since 2025
+    </div>
+
+    {/* Right */}
+    <div className="flex gap-4 text-sm cursor-pointer">
+      <span className="hover:text-gray-900">Privacy</span>
+      <span className="hover:text-gray-900">Terms</span>
+      <span className=" hover:text-gray-900">Contact</span>
+    </div>
+
+  </div>
+</footer>
     </div>
   );
 }
@@ -781,7 +812,7 @@ function DetailsModal({ selectedAnimal, setShowDetails, setShowModal }) {
 
           <p>
             <span className="font-semibold">Reported By:</span>{" "}
-            {selectedAnimal.citizenId.name || "Anonymous"}
+            {selectedAnimal.citizenId?.name || "Anonymous"}
           </p>
 
           <p>
