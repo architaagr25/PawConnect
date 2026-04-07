@@ -36,9 +36,16 @@ const Login = () => {
 
         // ✅ Optionally redirect after a short delay
         setTimeout(() => {
-          navigate("/chooserole");
+          const user = data.user;
+
+          if (user.role === "Admin") {
+            navigate("/admin-dashboard"); // 👑 ADMIN DIRECT
+          } else if (!user.role) {
+            navigate("/chooserole"); // new user selects role
+          } else {
+            navigate(`/dashboard/${user.role.toLowerCase()}`); // existing users
+          }
         }, 1500);
-      } else {
         setError(data.message || "Invalid credentials!");
       }
     } catch (err) {

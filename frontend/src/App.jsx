@@ -7,6 +7,7 @@ import ChooseRole from "./pages/ChooseRole";
 import CitizenDashboard from "./pages/CitizenDashboard";
 import VolunteerDashboard from "./pages/VolunteerDashboard";
 import AdopterDashboard from "./pages/AdopterDashboard";
+import AdminDashboard from "./pages/AdminDashboard";
 
 const Home = () => {
   return (
@@ -26,6 +27,7 @@ const App = () => (
       <Route path="/dashboard/citizen" element={<CitizenDashboard />} />
       <Route path="/dashboard/volunteer" element={<VolunteerDashboard />} />
       <Route path="/dashboard/adopter" element={<AdopterDashboard />} />
+      <Route path="/admin-dashboard" element={<AdminDashboard />} />
     </Routes>
   </Router>
 );
