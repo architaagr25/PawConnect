@@ -9,7 +9,16 @@ import AdminCharts          from "../components/admin/AdminCharts";
 import AdminRecentAdoptions from "../components/admin/AdminRecentAdoptions";
 import AdminActivityFeed    from "../components/admin/AdminActivityFeed";
 import AdminAllReports      from "../components/admin/AdminAllReports";
+import AdminVolunteers      from "../components/admin/AdminVolunteers";
+import AdminAdopters        from "../components/admin/AdminAdopters";
 import { useAdminData }     from "../hooks/useAdminData";
+
+const TABS = [
+  { key: "overview",   label: "📊 Overview"    },
+  { key: "reports",    label: "🐾 All Reports"  },
+  { key: "volunteers", label: "🤝 Volunteers"   },
+  { key: "adopters",   label: "❤️ Adopters"    },
+];
 
 export default function AdminDashboard() {
   const [collapsed, setCollapsed] = useState(false);
@@ -82,16 +91,15 @@ export default function AdminDashboard() {
           <div className="mx-4 sm:mx-7 mt-4 p-3 bg-red-50 border border-red-200 rounded-xl
                           text-red-600 text-sm flex justify-between items-center">
             <span>⚠️ {error}</span>
-            <button onClick={refetch} className="text-red-500 font-semibold hover:underline ml-3">Retry</button>
+            <button onClick={refetch} className="text-red-500 font-semibold hover:underline ml-3">
+              Retry
+            </button>
           </div>
         )}
 
         {/* Tab bar */}
-        <div className="px-4 sm:px-7 pt-5 pb-0 flex gap-3">
-          {[
-            { key: "overview", label: "📊 Overview"    },
-            { key: "reports",  label: "🐾 All Reports" },
-          ].map(t => (
+        <div className="px-4 sm:px-7 pt-5 pb-0 flex gap-2 flex-wrap">
+          {TABS.map((t) => (
             <button
               key={t.key}
               onClick={() => setActiveTab(t.key)}
@@ -116,8 +124,9 @@ export default function AdminDashboard() {
               </div>
             </>
           )}
-
-          {activeTab === "reports" && <AdminAllReports />}
+          {activeTab === "reports"    && <AdminAllReports />}
+          {activeTab === "volunteers" && <AdminVolunteers />}
+          {activeTab === "adopters"   && <AdminAdopters />}
         </div>
       </main>
     </div>

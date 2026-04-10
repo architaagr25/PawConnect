@@ -3,11 +3,11 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 const Login = () => {
-  const [email, setEmail]       = useState("");
+  const [email,    setEmail]    = useState("");
   const [password, setPassword] = useState("");
-  const [loading, setLoading]   = useState(false);
-  const [success, setSuccess]   = useState(false);
-  const [error, setError]       = useState("");
+  const [loading,  setLoading]  = useState(false);
+  const [success,  setSuccess]  = useState(false);
+  const [error,    setError]    = useState("");
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
@@ -19,35 +19,38 @@ const Login = () => {
       setLoading(true);
 
       const response = await fetch("http://localhost:5000/api/auth/login", {
-        method: "POST",
+        method:  "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body:    JSON.stringify({ email, password }),
       });
 
       const data = await response.json();
 
-      // ── FAILED login ──
+      // ── FAILED ──
       if (!response.ok) {
         setError(data.message || "Invalid credentials!");
         return;
       }
 
-      // ── SUCCESSFUL login ──
+      // ── BLOCKED ──
+      if (data.blocked) {
+        setError("🚫 Your account has been blocked by the admin. Please contact PawConnect support.");
+        return;
+      }
+
+      // ── SUCCESS ──
       setSuccess(true);
       localStorage.setItem("user",  JSON.stringify(data.user));
       localStorage.setItem("token", data.token);
 
-      const { role } = data.user;
-
       setTimeout(() => {
-        if (role === "Admin") {
+        if (data.user.role === "Admin") {
           navigate("/admin-dashboard");
-        } else if (!role) {
-          // New user — no role set yet → pick a role
-          navigate("/chooserole");
         } else {
-          // Existing user with role (Citizen / Volunteer / Adopter)
-          navigate(`/dashboard/${role.toLowerCase()}`);
+          // Always send every non-admin user to chooserole
+          // ChooseRole will pre-select their existing role so returning users
+          // just hit "Continue" without re-picking
+          navigate("/chooserole");
         }
       }, 1000);
 
@@ -63,7 +66,6 @@ const Login = () => {
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-r from-[#FFF7D1] to-[#FFECC8] p-4">
       <div className="bg-white rounded-xl shadow-lg p-8 max-w-md w-full">
 
-        {/* Logo */}
         <div className="text-center mb-6">
           <div className="flex justify-center mb-2">
             <span className="text-[#FFB0B0] text-2xl mr-1">❤️</span>
@@ -83,7 +85,6 @@ const Login = () => {
             ✅ Login successful! Redirecting...
           </div>
         )}
-
         {error && (
           <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4 text-center">
             {error}
@@ -102,7 +103,6 @@ const Login = () => {
               required
             />
           </div>
-
           <div>
             <label className="block text-black font-medium mb-1">Password</label>
             <input
@@ -114,7 +114,6 @@ const Login = () => {
               required
             />
           </div>
-
           <button
             type="submit"
             disabled={loading}
