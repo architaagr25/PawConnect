@@ -14,7 +14,7 @@ const volunteerRoutes = require("./routes/volunteer");
 const adopterRoutes = require("./routes/adopterRoutes");
 const adoptionRoutes = require("./routes/adoptionRoutes");
 const chatRoutes = require("./routes/chat"); // added chat
-
+const adminRoutes = require("./routes/adminRoutes");
 const app = express();
 
 // Middleware
@@ -43,7 +43,7 @@ app.use("/api/adopter", adopterRoutes);
 app.use("/api/adoption", adoptionRoutes);
 app.use("/api/chat", chatRoutes); // chat
 app.use("/api", protectedRoutes);
-
+app.use("/api/admin", adminRoutes);
 // Create HTTP server
 const server = http.createServer(app);
 
