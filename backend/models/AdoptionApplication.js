@@ -7,13 +7,11 @@ const adoptionApplicationSchema = new mongoose.Schema(
       ref: "Report",
       required: true,
     },
-
     adopterId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       required: true,
     },
-
     fullName: { type: String, required: true },
     phone: { type: String, required: true },
     address: { type: String, required: true },
@@ -23,9 +21,20 @@ const adoptionApplicationSchema = new mongoose.Schema(
 
     status: {
       type: String,
-      enum: ["Pending", "Approved", "Rejected"],
+      enum: [
+        "Pending",
+        "Approved",
+        "Rejected",
+        "Awaiting Completion",
+        "Completed",
+      ],
       default: "Pending",
     },
+
+    // Dual confirmation fields
+    volunteerConfirmed: { type: Boolean, default: false },
+    adopterConfirmed: { type: Boolean, default: false },
+    completedAt: { type: Date, default: null },
   },
   { timestamps: true },
 );
