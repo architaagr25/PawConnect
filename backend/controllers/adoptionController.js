@@ -1,17 +1,14 @@
+// backend/controllers/adoptionController.js
 const AdoptionApplication = require("../models/AdoptionApplication");
 const Report = require("../models/ReportModel");
 
-exports.submitApplication = async (req, res) => {
+// POST /api/adoption/apply/:reportId
+const submitApplication = async (req, res) => {
   try {
-    const { reportId } = req.params;
     const { fullName, phone, address, reason, experience, spaceDescription } =
       req.body;
-    const report = await Report.findById(reportId);
-    if (!report) return res.status(404).json({ message: "Animal not found" });
-    if (report.finalOutcome !== "Put for Adoption")
-      return res
-        .status(400)
-        .json({ message: "This animal is not available for adoption" });
+    const { reportId } = req.params;
+
     const existing = await AdoptionApplication.findOne({
       reportId,
       adopterId: req.user.id,
@@ -19,7 +16,8 @@ exports.submitApplication = async (req, res) => {
     if (existing)
       return res
         .status(400)
-        .json({ message: "You already applied for this animal" });
+        .json({ message: "You have already applied for this animal." });
+
     const application = new AdoptionApplication({
       reportId,
       adopterId: req.user.id,
@@ -31,15 +29,15 @@ exports.submitApplication = async (req, res) => {
       spaceDescription,
     });
     await application.save();
-    res
-      .status(201)
-      .json({ message: "Application submitted successfully", application });
+    res.status(201).json({ message: "Application submitted", application });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error("submitApplication error:", err);
+    res.status(500).json({ message: "Server error" });
   }
 };
 
-exports.checkApplication = async (req, res) => {
+// GET /api/adoption/check/:reportId
+const checkApplication = async (req, res) => {
   try {
     const application = await AdoptionApplication.findOne({
       reportId: req.params.reportId,
@@ -48,123 +46,137 @@ exports.checkApplication = async (req, res) => {
     if (!application) return res.json({ exists: false });
     res.json({ exists: true, application });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ message: "Server error" });
   }
 };
 
-exports.updateApplication = async (req, res) => {
+// PUT /api/adoption/update/:reportId
+const updateApplication = async (req, res) => {
   try {
-    const updated = await AdoptionApplication.findOneAndUpdate(
+    const { fullName, phone, address, reason, experience, spaceDescription } =
+      req.body;
+    const application = await AdoptionApplication.findOneAndUpdate(
       { reportId: req.params.reportId, adopterId: req.user.id },
-      req.body,
+      { fullName, phone, address, reason, experience, spaceDescription },
       { new: true },
     );
-    if (!updated)
+    if (!application)
       return res.status(404).json({ message: "Application not found" });
-    res.json({
-      message: "Application updated successfully",
-      application: updated,
-    });
+    res.json({ message: "Application updated", application });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ message: "Server error" });
   }
 };
 
-exports.getMyApplications = async (req, res) => {
+// GET /api/adoption/my
+const getMyApplications = async (req, res) => {
   try {
-    const apps = await AdoptionApplication.find({ adopterId: req.user.id })
+    const applications = await AdoptionApplication.find({
+      adopterId: req.user.id,
+    })
       .populate({
         path: "reportId",
-        model: "Report",
-        select:
-          "animalType leadVolunteer description location citizenId breed species imageUrl caseId finalOutcome",
-        populate: [
-          { path: "citizenId", select: "name email" },
-          { path: "leadVolunteer", select: "name" },
-          { path: "supportVolunteers", select: "name" },
-        ],
+        populate: { path: "leadVolunteer", select: "name" },
       })
-      .sort({ createdAt: -1 });
-    res.json(apps);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-};
-
-exports.getApplicationsForReport = async (req, res) => {
-  try {
-    const report = await Report.findById(req.params.reportId);
-    if (!report) return res.status(404).json({ message: "Report not found" });
-    const leadId = report.leadVolunteer?.toString();
-    if (leadId !== req.user.id)
-      return res
-        .status(403)
-        .json({ message: "Only the lead volunteer can view applicants" });
-    const applications = await AdoptionApplication.find({
-      reportId: req.params.reportId,
-    })
-      .populate("adopterId", "name email avatar")
       .sort({ createdAt: -1 });
     res.json(applications);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+// GET /api/adoption/for-report/:reportId  (volunteer sees all applicants for their case)
+const getApplicationsForReport = async (req, res) => {
+  try {
+    const applications = await AdoptionApplication.find({
+      reportId: req.params.reportId,
+    })
+      .populate("adopterId", "name email")
+      .sort({ createdAt: -1 });
+    res.json(applications);
+  } catch (err) {
+    res.status(500).json({ message: "Server error" });
   }
 };
 
 // PATCH /api/adoption/:id/volunteer-confirm
-exports.volunteerConfirm = async (req, res) => {
+// Volunteer confirms they handed over the animal
+const volunteerConfirm = async (req, res) => {
   try {
-    const app = await AdoptionApplication.findById(req.params.id).populate({
-      path: "reportId",
-      select: "leadVolunteer",
-    });
-    if (!app) return res.status(404).json({ message: "Application not found" });
-    const leadId = app.reportId?.leadVolunteer?.toString();
-    if (leadId !== req.user.id)
+    const application = await AdoptionApplication.findById(
+      req.params.id,
+    ).populate("reportId");
+    if (!application)
+      return res.status(404).json({ message: "Application not found" });
+
+    // Check the requester is the lead volunteer for this report
+    const leadVolunteerId = application.reportId?.leadVolunteer?.toString();
+    if (leadVolunteerId !== req.user.id) {
       return res
         .status(403)
         .json({ message: "Only the lead volunteer can confirm handover" });
-    if (app.status === "Completed")
-      return res.status(400).json({ message: "Adoption already completed" });
-    if (app.status !== "Approved" && app.status !== "Awaiting Completion")
-      return res
-        .status(400)
-        .json({ message: "Application must be Approved before confirming" });
-    app.volunteerConfirmed = true;
-    if (app.adopterConfirmed) {
-      app.status = "Completed";
-      app.completedAt = new Date();
-    } else app.status = "Awaiting Completion";
-    await app.save();
-    res.json({ message: "Volunteer confirmation recorded", application: app });
+    }
+
+    if (application.volunteerConfirmed) {
+      return res.status(400).json({ message: "Handover already confirmed" });
+    }
+
+    application.volunteerConfirmed = true;
+    application.status = "Awaiting Completion"; // awaiting adopter confirmation
+    await application.save();
+
+    res.json({
+      message: "Handover confirmed. Waiting for adopter to confirm receipt.",
+      application,
+    });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error("volunteerConfirm error:", err);
+    res.status(500).json({ message: "Server error" });
   }
 };
 
 // PATCH /api/adoption/:id/adopter-confirm
-exports.adopterConfirm = async (req, res) => {
+// Adopter confirms they received the animal → marks adoption as Completed
+const adopterConfirm = async (req, res) => {
   try {
-    const app = await AdoptionApplication.findById(req.params.id);
-    if (!app) return res.status(404).json({ message: "Application not found" });
-    if (app.adopterId.toString() !== req.user.id)
+    const application = await AdoptionApplication.findById(req.params.id);
+    if (!application)
+      return res.status(404).json({ message: "Application not found" });
+
+    if (application.adopterId.toString() !== req.user.id) {
       return res
         .status(403)
         .json({ message: "Only the adopter can confirm receipt" });
-    if (app.status === "Completed")
-      return res.status(400).json({ message: "Adoption already completed" });
-    if (app.status !== "Approved" && app.status !== "Awaiting Completion")
+    }
+
+    if (application.adopterConfirmed) {
+      return res.status(400).json({ message: "Already confirmed" });
+    }
+
+    if (!application.volunteerConfirmed) {
       return res
         .status(400)
-        .json({ message: "Application must be Approved before confirming" });
-    app.adopterConfirmed = true;
-    if (app.volunteerConfirmed) {
-      app.status = "Completed";
-      app.completedAt = new Date();
-    } else app.status = "Awaiting Completion";
-    await app.save();
-    res.json({ message: "Adopter confirmation recorded", application: app });
+        .json({ message: "Volunteer must confirm handover first" });
+    }
+
+    application.adopterConfirmed = true;
+    application.status = "Completed";
+    application.completedAt = new Date();
+    await application.save();
+
+    res.json({ message: "Adoption completed successfully! 🎉", application });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error("adopterConfirm error:", err);
+    res.status(500).json({ message: "Server error" });
   }
+};
+
+module.exports = {
+  submitApplication,
+  checkApplication,
+  updateApplication,
+  getMyApplications,
+  getApplicationsForReport,
+  volunteerConfirm,
+  adopterConfirm,
 };

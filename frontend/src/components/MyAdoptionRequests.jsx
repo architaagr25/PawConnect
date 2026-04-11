@@ -3,235 +3,325 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 import ApplicationModal from "./ApplicationModal";
 import ReportDetailsModal from "./ReportDetailsModal";
-import AdoptionChatModal from "./AdoptionChatModal"; // ← NEW
+import AdoptionChatModal from "./AdoptionChatModal";
+
+const STATUS_STYLE = {
+  Pending: { bg: "bg-amber-100", text: "text-amber-700", icon: "⏳" },
+  Approved: { bg: "bg-green-100", text: "text-green-700", icon: "✅" },
+  Rejected: { bg: "bg-red-100", text: "text-red-600", icon: "❌" },
+  "Awaiting Completion": {
+    bg: "bg-blue-100",
+    text: "text-blue-700",
+    icon: "🤝",
+  },
+  Completed: { bg: "bg-emerald-100", text: "text-emerald-700", icon: "🎉" },
+};
 
 const MyAdoptionRequests = () => {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [confirming, setConfirming] = useState(null); // id being confirmed
 
-  // Application detail modal
+  // Modals
   const [showAppModal, setShowAppModal] = useState(false);
   const [selectedReportIdForApp, setSelectedReportIdForApp] = useState(null);
-
-  // Full report details modal
-  const [showDetailsModal, setShowDetailsModal] = useState(false);
-  const [selectedReportIdForDetails, setSelectedReportIdForDetails] =
-    useState(null);
-
-  // Minimal "view details" modal
   const [showMinimalModal, setShowMinimalModal] = useState(false);
   const [minimalReport, setMinimalReport] = useState(null);
-
-  // Adoption chat modal  ← NEW
   const [showChatModal, setShowChatModal] = useState(false);
-  const [chatApplication, setChatApplication] = useState(null); // { _id, reportId }
+  const [chatApplication, setChatApplication] = useState(null);
+
+  const token = localStorage.getItem("token");
+
+  const loadRequests = async () => {
+    try {
+      const res = await axios.get("http://localhost:5000/api/adoption/my", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      setRequests(res.data);
+    } catch (err) {
+      console.error("Failed to load adoption requests:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const loadRequests = async () => {
-      try {
-        const res = await axios.get("http://localhost:5000/api/adoption/my", {
-          headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
-        });
-        setRequests(res.data);
-      } catch (err) {
-        console.error("Failed to load adoption requests:", err);
-      } finally {
-        setLoading(false);
-      }
-    };
     loadRequests();
   }, []);
 
-  if (loading) return <p className="p-4">Loading…</p>;
+  // Adopter confirms receipt → marks completion
+  const handleAdopterConfirm = async (appId) => {
+    if (
+      !window.confirm(
+        "Confirm that you have received the animal? This will mark the adoption as complete.",
+      )
+    )
+      return;
+    setConfirming(appId);
+    try {
+      const res = await fetch(
+        `http://localhost:5000/api/adoption/${appId}/adopter-confirm`,
+        {
+          method: "PATCH",
+          headers: { Authorization: `Bearer ${token}` },
+        },
+      );
+      if (res.ok) {
+        await loadRequests();
+      } else {
+        const d = await res.json();
+        alert(d.message || "Failed to confirm");
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Something went wrong");
+    } finally {
+      setConfirming(null);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="p-8 flex items-center justify-center">
+        <div className="animate-pulse text-gray-400">
+          Loading your applications…
+        </div>
+      </div>
+    );
+  }
+
+  if (requests.length === 0) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 sm:px-8 py-10">
+        <h2 className="text-2xl font-bold text-gray-800 mb-2">
+          My Adoption Requests
+        </h2>
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-12 text-center">
+          <p className="text-4xl mb-3">📋</p>
+          <p className="font-semibold text-gray-600">
+            No adoption requests yet
+          </p>
+          <p className="text-sm text-gray-400 mt-1">
+            Browse animals above and apply to adopt one!
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="p-4 sm:p-8">
-      <h1 className="text-2xl sm:text-3xl font-bold mb-2">
+    <div className="max-w-7xl mx-auto px-4 sm:px-8 py-10">
+      <h2 className="text-2xl font-bold text-gray-800 mb-1">
         My Adoption Requests
-      </h1>
-      <p className="mb-6 text-gray-600">
+      </h2>
+      <p className="text-gray-500 text-sm mb-6">
         Track the progress of your adoption applications
       </p>
 
-      <div className="overflow-x-auto bg-white shadow rounded-xl">
-        <table className="w-full min-w-[600px]">
-          <thead className="bg-gray-50 text-left">
-            <tr>
-              <th className="p-3">ANIMAL</th>
-              <th className="p-3">TYPE</th>
-              <th className="p-3">STATUS</th>
-              <th className="p-3">SUBMITTED</th>
-              <th className="p-3">ACTIONS</th>
-            </tr>
-          </thead>
-          <tbody>
-            {requests.map((app) => {
-              const report = app.reportId;
-              const hasVolunteer = !!report?.leadVolunteer; // chat only when a volunteer is assigned
+      <div className="grid gap-4">
+        {requests.map((app) => {
+          const report = app.reportId;
+          const hasVolunteer = !!report?.leadVolunteer;
+          const st = STATUS_STYLE[app.status] || STATUS_STYLE.Pending;
+          const isAwaiting = app.status === "Awaiting Completion";
+          const isCompleted = app.status === "Completed";
 
-              return (
-                <tr key={app._id} className="border-t">
-                  {/* Animal image + name */}
-                  <td className="p-3 flex items-center gap-3">
-                    <img
-                      src={report?.imageUrl || ""}
-                      alt={report?.animalType || "animal"}
-                      className="w-12 h-12 rounded object-cover"
-                    />
+          return (
+            <div
+              key={app._id}
+              className={`bg-white rounded-2xl border shadow-sm overflow-hidden transition-all
+                ${
+                  isAwaiting
+                    ? "border-blue-300 ring-2 ring-blue-100"
+                    : isCompleted
+                      ? "border-emerald-300"
+                      : "border-gray-100"
+                }`}
+            >
+              <div className="flex flex-col sm:flex-row gap-0">
+                {/* Image */}
+                <div className="sm:w-28 sm:h-28 h-40 shrink-0">
+                  <img
+                    src={report?.imageUrl || "/placeholder.jpg"}
+                    alt={report?.animalType}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+
+                {/* Content */}
+                <div className="flex-1 p-4">
+                  <div className="flex items-start justify-between gap-3 flex-wrap">
                     <div>
-                      <p className="font-semibold">
-                        {report?.animalType || "N/A"}
+                      <p className="font-bold text-gray-800 capitalize text-lg">
+                        {report?.animalType || "Animal"}
+                      </p>
+                      <p className="text-xs text-gray-400 mt-0.5">
+                        📍 {report?.location?.address || "Unknown location"}
+                      </p>
+                      <p className="text-xs text-gray-400 mt-0.5">
+                        Applied:{" "}
+                        {new Date(app.createdAt).toLocaleDateString("en-US", {
+                          month: "short",
+                          day: "numeric",
+                          year: "numeric",
+                        })}
                       </p>
                     </div>
-                  </td>
 
-                  {/* Type */}
-                  <td className="p-3">{report?.animalType || "N/A"}</td>
-
-                  {/* Status badge */}
-                  <td className="p-3">
                     <span
-                      className={`px-3 py-1 rounded-full text-sm ${
-                        app.status === "Approved"
-                          ? "bg-green-100 text-green-700"
-                          : app.status === "Rejected"
-                            ? "bg-red-100 text-red-600"
-                            : "bg-yellow-100 text-yellow-700"
-                      }`}
+                      className={`flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full ${st.bg} ${st.text}`}
                     >
-                      {app.status}
+                      {st.icon} {app.status}
                     </span>
-                  </td>
+                  </div>
 
-                  {/* Date */}
-                  <td className="p-3">
-                    {new Date(app.createdAt).toISOString().split("T")[0]}
-                  </td>
-
-                  {/* Actions */}
-                  <td className="p-3">
-                    <div className="flex flex-wrap gap-2">
-                      {/* View application form */}
+                  {/* Awaiting completion banner */}
+                  {isAwaiting && (
+                    <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-xl flex items-center justify-between gap-3 flex-wrap">
+                      <div>
+                        <p className="text-sm font-semibold text-blue-800">
+                          🤝 Volunteer has confirmed handover!
+                        </p>
+                        <p className="text-xs text-blue-600 mt-0.5">
+                          Please confirm that you have received the animal to
+                          complete the adoption.
+                        </p>
+                      </div>
                       <button
-                        className="px-3 py-1 bg-blue-100 text-blue-700 rounded-md text-sm"
-                        onClick={() => {
-                          setSelectedReportIdForApp(report._id);
-                          setShowAppModal(true);
-                        }}
+                        onClick={() => handleAdopterConfirm(app._id)}
+                        disabled={confirming === app._id}
+                        className="bg-blue-600 text-white px-4 py-2 rounded-xl text-sm font-semibold
+                                   hover:bg-blue-700 transition disabled:opacity-60 shrink-0"
                       >
-                        Application
+                        {confirming === app._id
+                          ? "Confirming…"
+                          : "✅ Confirm Receipt"}
                       </button>
-
-                      {/* View animal details */}
-                      <button
-                        className="px-3 py-1 bg-gray-100 rounded-md text-sm"
-                        onClick={() => {
-                          setMinimalReport(report);
-                          setShowMinimalModal(true);
-                        }}
-                      >
-                        View Details
-                      </button>
-
-                      {/* Chat with volunteer — only shown when a volunteer is assigned */}
-                      {hasVolunteer ? (
-                        <button
-                          className="px-3 py-1 bg-orange-600 text-white rounded-md text-sm
-                                     hover:bg-orange-700 transition"
-                          onClick={() => {
-                            setChatApplication({
-                              _id: app._id,
-                              animalType: report?.animalType,
-                            });
-                            setShowChatModal(true);
-                          }}
-                        >
-                          💬 Chat
-                        </button>
-                      ) : (
-                        <span
-                          className="px-3 py-1 bg-gray-50 text-gray-400 rounded-md text-sm
-                                     border border-dashed border-gray-300 cursor-not-allowed"
-                          title="A volunteer must be assigned before you can chat"
-                        >
-                          💬 No volunteer yet
-                        </span>
-                      )}
                     </div>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                  )}
+
+                  {/* Completed banner */}
+                  {isCompleted && (
+                    <div className="mt-3 p-3 bg-emerald-50 border border-emerald-200 rounded-xl">
+                      <p className="text-sm font-semibold text-emerald-800">
+                        🎉 Adoption Complete!
+                      </p>
+                      <p className="text-xs text-emerald-600 mt-0.5">
+                        Completed on{" "}
+                        {app.completedAt
+                          ? new Date(app.completedAt).toLocaleDateString(
+                              "en-US",
+                              {
+                                month: "short",
+                                day: "numeric",
+                                year: "numeric",
+                              },
+                            )
+                          : "—"}
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Action buttons */}
+                  <div className="flex flex-wrap gap-2 mt-3">
+                    <button
+                      className="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-lg text-xs font-semibold text-gray-700 transition"
+                      onClick={() => {
+                        setSelectedReportIdForApp(report._id);
+                        setShowAppModal(true);
+                      }}
+                    >
+                      📄 Application
+                    </button>
+                    <button
+                      className="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-lg text-xs font-semibold text-gray-700 transition"
+                      onClick={() => {
+                        setMinimalReport(report);
+                        setShowMinimalModal(true);
+                      }}
+                    >
+                      🔍 View Details
+                    </button>
+                    {hasVolunteer ? (
+                      <button
+                        className="px-3 py-1.5 bg-[#A14100] text-white rounded-lg text-xs font-semibold
+                                   hover:bg-[#8f3900] transition"
+                        onClick={() => {
+                          setChatApplication({
+                            _id: app._id,
+                            animalType: report?.animalType,
+                          });
+                          setShowChatModal(true);
+                        }}
+                      >
+                        💬 Chat with Volunteer
+                      </button>
+                    ) : (
+                      <span className="px-3 py-1.5 bg-gray-50 text-gray-400 rounded-lg text-xs border border-dashed border-gray-200 cursor-not-allowed">
+                        💬 No volunteer yet
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })}
       </div>
 
-      {/* ── Modals ─────────────────────────────────────────────── */}
-
-      {/* Application detail */}
+      {/* Modals */}
       <ApplicationModal
         open={showAppModal}
         onClose={() => setShowAppModal(false)}
         reportId={selectedReportIdForApp}
       />
 
-      {/* Full report details */}
-      <ReportDetailsModal
-        open={showDetailsModal}
-        onClose={() => setShowDetailsModal(false)}
-        reportId={selectedReportIdForDetails}
-      />
-
-      {/* Minimal report view */}
       {showMinimalModal && minimalReport && (
         <div className="fixed inset-0 bg-black/50 z-50 flex justify-center items-center p-4">
-          <div
-            className="bg-white w-full max-w-3xl rounded-2xl shadow-xl p-6 relative
-                          overflow-y-auto max-h-[90vh]"
-          >
+          <div className="bg-white w-full max-w-2xl rounded-2xl shadow-xl p-6 relative overflow-y-auto max-h-[90vh]">
             <button
               className="absolute top-3 right-3 text-gray-600 font-bold text-xl"
               onClick={() => setShowMinimalModal(false)}
             >
               ✕
             </button>
-
             <img
               src={minimalReport.imageUrl || ""}
-              alt={minimalReport.animalType || "animal"}
-              className="w-full h-60 sm:h-72 object-cover rounded-lg mb-4"
+              alt={minimalReport.animalType}
+              className="w-full h-60 object-cover rounded-lg mb-4"
             />
-            <p className="text-lg font-semibold mb-2">
-              <strong>Animal:</strong> {minimalReport.animalType || "N/A"}
-            </p>
-            <p className="mb-2">
-              <strong>Location:</strong>{" "}
-              {minimalReport.location?.address || "N/A"}
-            </p>
-            <p className="mb-2">
-              <strong>Lead Volunteer:</strong>{" "}
-              {minimalReport.leadVolunteer?.name || "Not Assigned Yet"}
-            </p>
-            <p className="mb-2">
-              <strong>Initial Condition:</strong>{" "}
-              {minimalReport.description || "N/A"}
-            </p>
-            {minimalReport.treatmentDetails && (
-              <p className="mb-2">
-                <strong>Final Treatment Summary:</strong>{" "}
-                {minimalReport.treatmentDetails}
+            <div className="space-y-2 text-sm text-gray-700">
+              <p>
+                <strong>Animal:</strong> {minimalReport.animalType || "N/A"}
               </p>
-            )}
-            {minimalReport.finalOutcome && (
-              <p className="mb-2">
-                <strong>Final Outcome:</strong> {minimalReport.finalOutcome}
+              <p>
+                <strong>Location:</strong>{" "}
+                {minimalReport.location?.address || "N/A"}
               </p>
-            )}
+              <p>
+                <strong>Lead Volunteer:</strong>{" "}
+                {minimalReport.leadVolunteer?.name || "Not Assigned Yet"}
+              </p>
+              <p>
+                <strong>Initial Condition:</strong>{" "}
+                {minimalReport.description || "N/A"}
+              </p>
+              {minimalReport.treatmentDetails && (
+                <p>
+                  <strong>Treatment Summary:</strong>{" "}
+                  {minimalReport.treatmentDetails}
+                </p>
+              )}
+              {minimalReport.finalOutcome && (
+                <p>
+                  <strong>Final Outcome:</strong> {minimalReport.finalOutcome}
+                </p>
+              )}
+            </div>
           </div>
         </div>
       )}
 
-      {/* ── Adoption Chat Modal ── */}
       {showChatModal && chatApplication && (
         <AdoptionChatModal
           applicationId={chatApplication._id}
