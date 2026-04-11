@@ -3,37 +3,44 @@ import React, { useRef, useEffect } from "react";
 import { gsap } from "gsap";
 import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import {
-  PiPawPrintFill, PiChatsFill, PiUsersFill, PiGearFill,
-  PiHouseFill, PiDogFill, PiHeartFill, PiNotepadFill,
+  PiPawPrintFill,
+  PiChatsFill,
+  PiUsersFill,
+  PiGearFill,
+  PiHouseFill,
+  PiDogFill,
+  PiHeartFill,
+  PiNotepadFill,
   PiChartBarFill,
 } from "react-icons/pi";
 
+// destination keys: what each nav item navigates to
 const NAV_ITEMS = [
-  { icon: <PiHouseFill size={20} />,     label: "Dashboard" },
-  { icon: <PiDogFill size={20} />,       label: "Animals"   },
-  { icon: <PiHeartFill size={20} />,     label: "Adoptions" },
-  { icon: <PiUsersFill size={20} />,     label: "Volunteers"},
-  { icon: <PiUsersFill size={20} />,     label: "Adopters"  },
-  { icon: <PiChatsFill size={20} />,     label: "Chat Monitor"},
-  { icon: <PiChartBarFill size={20} />,  label: "Reports"   },
-  { icon: <PiGearFill size={20} />,      label: "Settings"  },
+  { icon: <PiHouseFill size={20} />,    label: "Dashboard",    dest: "overview"    },
+  { icon: <PiDogFill size={20} />,      label: "Animals",      dest: "animals"     },
+  { icon: <PiHeartFill size={20} />,    label: "Adoptions",    dest: "adoptions"   },
+  { icon: <PiUsersFill size={20} />,    label: "Volunteers",   dest: "volunteers"  },
+  { icon: <PiUsersFill size={20} />,    label: "Adopters",     dest: "adopters"    },
+  { icon: <PiChatsFill size={20} />,    label: "Chat Monitor", dest: "chats"       },
+  { icon: <PiChartBarFill size={20} />, label: "Reports",      dest: "reports"     },
+  { icon: <PiGearFill size={20} />,     label: "Settings",     dest: "settings"    },
 ];
 
-export default function AdminSidebar({ collapsed, setCollapsed, activeNav, setActiveNav }) {
+export default function AdminSidebar({ collapsed, setCollapsed, activeNav, onNavigate }) {
   const sidebarRef = useRef(null);
 
   useEffect(() => {
     gsap.to(sidebarRef.current, {
-      width: collapsed ? "72px" : "220px",
+      width:    collapsed ? "72px" : "220px",
       duration: 0.35,
-      ease: "power2.inOut",
+      ease:     "power2.inOut",
     });
   }, [collapsed]);
 
   return (
     <aside
       ref={sidebarRef}
-      className="bg-white shadow-lg flex flex-col overflow-hidden shrink-0"
+      className="bg-white shadow-lg flex flex-col overflow-hidden shrink-0 z-20"
       style={{ width: "220px", minHeight: "100vh" }}
     >
       {/* Logo */}
@@ -69,33 +76,38 @@ export default function AdminSidebar({ collapsed, setCollapsed, activeNav, setAc
             Main Menu
           </p>
         )}
-        {NAV_ITEMS.map((item, i) => (
-          <div
-            key={i}
-            onClick={() => setActiveNav(i)}
-            className={`flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer transition-colors duration-150 ${
-              activeNav === i
-                ? "bg-[#fde8eb] text-[#d44e5e] font-bold"
-                : "text-gray-500 hover:bg-[#fde8eb] hover:text-[#d44e5e]"
-            }`}
-          >
-            <span className="shrink-0">{item.icon}</span>
-            {!collapsed && (
-              <span
-                className="text-sm"
-                style={{ whiteSpace: "nowrap", overflow: "hidden" }}
-              >
-                {item.label}
-              </span>
-            )}
-          </div>
-        ))}
+
+        {NAV_ITEMS.map((item, i) => {
+          const isActive = activeNav === i;
+          return (
+            <button
+              key={i}
+              onClick={() => onNavigate(item.dest, i)}
+              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl w-full text-left
+                          transition-colors duration-150
+                          ${isActive
+                              ? "bg-[#fde8eb] text-[#d44e5e] font-bold"
+                              : "text-gray-500 hover:bg-[#fde8eb] hover:text-[#d44e5e]"}`}
+            >
+              <span className="shrink-0">{item.icon}</span>
+              {!collapsed && (
+                <span
+                  className="text-sm"
+                  style={{ whiteSpace: "nowrap", overflow: "hidden" }}
+                >
+                  {item.label}
+                </span>
+              )}
+            </button>
+          );
+        })}
       </nav>
 
       {/* Admin profile pill */}
       {!collapsed && (
         <div className="m-3 p-3 bg-pink-50 rounded-xl flex items-center gap-2.5 border border-pink-100">
-          <div className="w-8 h-8 rounded-full bg-pink-400 flex items-center justify-center text-white font-bold text-sm shrink-0">
+          <div className="w-8 h-8 rounded-full bg-pink-400 flex items-center justify-center
+                          text-white font-bold text-sm shrink-0">
             A
           </div>
           <div style={{ overflow: "hidden" }}>
