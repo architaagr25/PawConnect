@@ -858,30 +858,31 @@ function DetailsModal({ selectedAnimal, setShowDetails, setShowModal }) {
 
 /* ---------------- MODAL COMPONENT ---------------- */
 
+// This replaces the AdoptionModal function inside frontend/src/pages/AdopterDashboard.jsx
+// Only the AdoptionModal component changes — paste this over the existing AdoptionModal function
+
 function AdoptionModal({ selectedAnimal, setShowModal }) {
-  const [isEditing, setIsEditing] = useState(false);
-  const [fullName, setFullName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [address, setAddress] = useState("");
-  const [reason, setReason] = useState("");
-  const [experience, setExperience] = useState("");
+  const [isEditing,        setIsEditing]        = useState(false);
+  const [fullName,         setFullName]         = useState("");
+  const [phone,            setPhone]            = useState("");
+  const [address,          setAddress]          = useState("");
+  const [reason,           setReason]           = useState("");
+  const [experience,       setExperience]       = useState("");
   const [spaceDescription, setSpaceDescription] = useState("");
+  const [confirmationMsg,  setConfirmationMsg]  = useState(null); // shown after submit
+  const [submitting,       setSubmitting]       = useState(false);
 
   const token = localStorage.getItem("token");
+
+  // Fetch existing application if editing
   useEffect(() => {
     const fetchExistingApplication = async () => {
       try {
-        const res = await fetch(
+        const res  = await fetch(
           `http://localhost:5000/api/adoption/check/${selectedAnimal._id}`,
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          },
+          { headers: { Authorization: `Bearer ${token}` } }
         );
-
         const data = await res.json();
-
         if (data.exists) {
           setFullName(data.application.fullName);
           setPhone(data.application.phone);
@@ -889,57 +890,30 @@ function AdoptionModal({ selectedAnimal, setShowModal }) {
           setReason(data.application.reason);
           setExperience(data.application.experience);
           setSpaceDescription(data.application.spaceDescription);
-
           setIsEditing(true);
-        } else {
-          setIsEditing(false);
         }
-      } catch (err) {
-        console.log(err);
-        setIsEditing(false);
-      }
+      } catch (err) { console.log(err); }
     };
-
-    if (selectedAnimal?._id) {
-      fetchExistingApplication();
-    }
+    if (selectedAnimal?._id) fetchExistingApplication();
   }, [selectedAnimal]);
 
   const handleSubmit = async () => {
-    if (
-      !fullName ||
-      !phone ||
-      !address ||
-      !reason ||
-      !experience ||
-      !spaceDescription
-    ) {
+    if (!fullName || !phone || !address || !reason || !experience || !spaceDescription) {
       alert("Please fill all required fields");
       return;
     }
 
     try {
-      const res = await fetch(
-        `http://localhost:5000/api/adoption/${
-          isEditing ? "update" : "apply"
-        }/${selectedAnimal._id}`,
-        {
-          method: isEditing ? "PUT" : "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            fullName,
-            phone,
-            address,
-            reason,
-            experience,
-            spaceDescription,
-          }),
-        },
-      );
+      setSubmitting(true);
 
+      const res = await fetch(
+        `http://localhost:5000/api/adoption/${isEditing ? "update" : "apply"}/${selectedAnimal._id}`,
+        {
+          method:  isEditing ? "PUT" : "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+          body:    JSON.stringify({ fullName, phone, address, reason, experience, spaceDescription }),
+        }
+      );
       const data = await res.json();
 
       if (!res.ok) {
@@ -947,121 +921,98 @@ function AdoptionModal({ selectedAnimal, setShowModal }) {
         return;
       }
 
-      alert(
-        isEditing
-          ? "Application updated successfully ❤️"
-          : "Application submitted successfully ❤️",
-      );
+      // Fetch custom confirmation message from settings
+      let msg = isEditing
+        ? "Application updated successfully ❤️"
+        : "Thank you for applying! We will review your application shortly.";
 
-      setShowModal(false);
+      try {
+        const settingsRes = await fetch("http://localhost:5000/api/admin/settings");
+        const settings    = await settingsRes.json();
+        if (!isEditing && settings.adoptionConfirmationMessage) {
+          msg = settings.adoptionConfirmationMessage;
+        }
+      } catch { /* use default msg */ }
+
+      setConfirmationMsg(msg);
+
     } catch (err) {
       console.error(err);
       alert("Something went wrong");
+    } finally {
+      setSubmitting(false);
     }
   };
+
+  // ── Confirmation screen shown after successful submit ──
+  if (confirmationMsg) {
+    return (
+      <div className="fixed inset-0 bg-black bg-opacity-40 flex justify-center items-center z-50">
+        <div className="bg-white rounded-xl w-[420px] p-8 shadow-xl text-center">
+          <div className="text-5xl mb-4">🐾❤️</div>
+          <h2 className="text-xl font-bold text-[#A14100] mb-3">
+            {isEditing ? "Application Updated!" : "Application Submitted!"}
+          </h2>
+          <p className="text-gray-600 leading-relaxed mb-6">{confirmationMsg}</p>
+          <button
+            onClick={() => setShowModal(false)}
+            className="w-full py-3 bg-[#A14100] text-white rounded-xl font-medium text-lg hover:bg-[#8f3900]"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-40 flex justify-center items-center z-50">
       <div className="bg-white rounded-xl w-[500px] max-h-[90vh] overflow-y-auto shadow-xl">
         <div className="flex items-center justify-between p-4 bg-[#A14100] text-white rounded-t-xl">
           <div className="flex items-center gap-3">
-            <img
-              src={selectedAnimal.imageUrl}
-              className="w-12 h-12 rounded-lg object-cover"
-            />
+            <img src={selectedAnimal.imageUrl} className="w-12 h-12 rounded-lg object-cover" />
             <div>
-              <h2 className="text-lg font-semibold">
-                Adopt {selectedAnimal.animalType}
-              </h2>
-              <p className="text-sm opacity-80">
-                {selectedAnimal.breed || "Rescue Animal"}
-              </p>
+              <h2 className="text-lg font-semibold">Adopt {selectedAnimal.animalType}</h2>
+              <p className="text-sm opacity-80">{selectedAnimal.breed || "Rescue Animal"}</p>
             </div>
           </div>
-          <button
-            onClick={() => setShowModal(false)}
-            className="text-xl font-bold"
-          >
-            ✕
-          </button>
+          <button onClick={() => setShowModal(false)} className="text-xl font-bold">✕</button>
         </div>
 
         <div className="p-5 space-y-4">
-          <div>
-            <label className="font-medium">Full Name *</label>
-            <input
-              type="text"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              placeholder="Your full name"
-              className="w-full mt-1 p-3 rounded-lg bg-[#F5EDE5] outline-none"
-            />
-          </div>
+          {[
+            { label: "Full Name *",      value: fullName,         setter: setFullName,         placeholder: "Your full name"        },
+            { label: "Phone Number *",   value: phone,            setter: setPhone,            placeholder: "Your phone number"     },
+            { label: "Full Address *",   value: address,          setter: setAddress,          placeholder: "Street, City, State"   },
+          ].map(({ label, value, setter, placeholder }) => (
+            <div key={label}>
+              <label className="font-medium">{label}</label>
+              <input type="text" value={value} onChange={(e) => setter(e.target.value)}
+                     placeholder={placeholder}
+                     className="w-full mt-1 p-3 rounded-lg bg-[#F5EDE5] outline-none" />
+            </div>
+          ))}
 
-          <div>
-            <label className="font-medium">Phone Number *</label>
-            <input
-              type="text"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="Your phone number"
-              className="w-full mt-1 p-3 rounded-lg bg-[#F5EDE5] outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="font-medium">Full Address *</label>
-            <input
-              type="text"
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              placeholder="Street, City, State, ZIP"
-              className="w-full mt-1 p-3 rounded-lg bg-[#F5EDE5] outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="font-medium">
-              Why do you want to adopt {selectedAnimal.animalType}? *
-            </label>
-            <textarea
-              rows="3"
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder="Tell us about your motivation..."
-              className="w-full mt-1 p-3 rounded-lg bg-[#F5EDE5] outline-none"
-            ></textarea>
-          </div>
-
-          <div>
-            <label className="font-medium">Experience with animals *</label>
-            <textarea
-              rows="3"
-              value={experience}
-              onChange={(e) => setExperience(e.target.value)}
-              placeholder="Previous pets, training experience, etc."
-              className="w-full mt-1 p-3 rounded-lg bg-[#F5EDE5] outline-none"
-            ></textarea>
-          </div>
-
-          <div>
-            <label className="font-medium">
-              Do you have enough space for this animal? *
-            </label>
-            <textarea
-              rows="3"
-              value={spaceDescription}
-              onChange={(e) => setSpaceDescription(e.target.value)}
-              placeholder="Describe your home space..."
-              className="w-full mt-1 p-3 rounded-lg bg-[#F5EDE5] outline-none"
-            ></textarea>
-          </div>
+          {[
+            { label: `Why do you want to adopt ${selectedAnimal.animalType}? *`, value: reason, setter: setReason, placeholder: "Tell us about your motivation…" },
+            { label: "Experience with animals *", value: experience, setter: setExperience, placeholder: "Previous pets, training, etc." },
+            { label: "Do you have enough space for this animal? *", value: spaceDescription, setter: setSpaceDescription, placeholder: "Describe your home space…" },
+          ].map(({ label, value, setter, placeholder }) => (
+            <div key={label}>
+              <label className="font-medium">{label}</label>
+              <textarea rows="3" value={value} onChange={(e) => setter(e.target.value)}
+                        placeholder={placeholder}
+                        className="w-full mt-1 p-3 rounded-lg bg-[#F5EDE5] outline-none" />
+            </div>
+          ))}
 
           <button
             onClick={handleSubmit}
-            className="w-full py-3 bg-[#A14100] text-white rounded-xl mt-4 font-medium text-lg hover:bg-[#8f3900]"
+            disabled={submitting}
+            className="w-full py-3 bg-[#A14100] text-white rounded-xl mt-4 font-medium text-lg
+                       hover:bg-[#8f3900] disabled:opacity-60"
           >
-            {isEditing ? "Update" : "Submit"}
+            {submitting ? "Submitting…" : isEditing ? "Update" : "Submit"}
           </button>
         </div>
       </div>
