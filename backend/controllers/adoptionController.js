@@ -1,6 +1,7 @@
 const AdoptionApplication = require("../models/AdoptionApplication");
 const Report = require("../models/ReportModel");
 
+// POST /api/adoption/apply/:reportId
 exports.submitApplication = async (req, res) => {
   try {
     const { reportId } = req.params;
@@ -46,6 +47,8 @@ exports.submitApplication = async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 };
+
+// GET /api/adoption/check/:reportId
 exports.checkApplication = async (req, res) => {
   try {
     const { reportId } = req.params;
@@ -64,6 +67,8 @@ exports.checkApplication = async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 };
+
+// PUT /api/adoption/update/:reportId
 exports.updateApplication = async (req, res) => {
   try {
     const { reportId } = req.params;
@@ -71,7 +76,7 @@ exports.updateApplication = async (req, res) => {
     const updated = await AdoptionApplication.findOneAndUpdate(
       { reportId, adopterId: req.user.id },
       req.body,
-      { new: true }
+      { new: true },
     );
 
     if (!updated)
@@ -85,25 +90,54 @@ exports.updateApplication = async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 };
-// GET all adoption applications for logged in user
+
+// GET /api/adoption/my  — all applications for the logged-in adopter
 exports.getMyApplications = async (req, res) => {
   try {
     const apps = await AdoptionApplication.find({ adopterId: req.user.id })
       .populate({
         path: "reportId",
         model: "Report",
-        select:"animalType leadVolunteer description location citizenId breed species imageUrl caseId finalOutcome",
-        populate: 
-          [{path: "citizenId", // populate reporter info
-          select: "name email",},
+        select:
+          "animalType leadVolunteer description location citizenId breed species imageUrl caseId finalOutcome",
+        populate: [
+          { path: "citizenId", select: "name email" },
           { path: "leadVolunteer", select: "name" },
           { path: "supportVolunteers", select: "name" },
         ],
-        
       })
       .sort({ createdAt: -1 });
 
     res.json(apps);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+// ── NEW ──────────────────────────────────────────────────────────
+// GET /api/adoption/for-report/:reportId
+// Returns all adoption applications for a specific report.
+// Only the lead volunteer of that report can access this.
+exports.getApplicationsForReport = async (req, res) => {
+  try {
+    const { reportId } = req.params;
+
+    // Verify the requesting user is the lead volunteer for this report
+    const report = await Report.findById(reportId);
+    if (!report) return res.status(404).json({ message: "Report not found" });
+
+    const leadId = report.leadVolunteer?.toString();
+    if (leadId !== req.user.id) {
+      return res
+        .status(403)
+        .json({ message: "Only the lead volunteer can view applicants" });
+    }
+
+    const applications = await AdoptionApplication.find({ reportId })
+      .populate("adopterId", "name email avatar")
+      .sort({ createdAt: -1 });
+
+    res.json(applications);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

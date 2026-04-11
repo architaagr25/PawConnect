@@ -13,8 +13,9 @@ const uploadRoutes = require("./routes/upload");
 const volunteerRoutes = require("./routes/volunteer");
 const adopterRoutes = require("./routes/adopterRoutes");
 const adoptionRoutes = require("./routes/adoptionRoutes");
-const chatRoutes = require("./routes/chat"); // added chat
+const chatRoutes = require("./routes/chat");
 const adminRoutes = require("./routes/adminRoutes");
+
 const app = express();
 
 // Middleware
@@ -41,9 +42,10 @@ app.use("/api/reports", reportRoutes);
 app.use("/api/upload", uploadRoutes);
 app.use("/api/adopter", adopterRoutes);
 app.use("/api/adoption", adoptionRoutes);
-app.use("/api/chat", chatRoutes); // chat
+app.use("/api/chat", chatRoutes);
 app.use("/api", protectedRoutes);
 app.use("/api/admin", adminRoutes);
+
 // Create HTTP server
 const server = http.createServer(app);
 
@@ -53,15 +55,15 @@ const io = new Server(server, {
 });
 
 io.on("connection", (socket) => {
-  console.log("Volunteer connected", socket.id);
+  console.log("Client connected:", socket.id);
 
-  // Join a chat room
+  // ── Join any chat room (rescue or adoption) ──────────────────
   socket.on("joinRoom", (roomId) => {
     socket.join(roomId);
     console.log(`Socket ${socket.id} joined room ${roomId}`);
   });
 
-  // Send message via socket
+  // ── Rescue chat: volunteer ↔ volunteer ───────────────────────
   socket.on(
     "sendMessage",
     async ({ roomId, message, senderId, senderName }) => {
@@ -86,8 +88,34 @@ io.on("connection", (socket) => {
     },
   );
 
+  // ── Adoption chat: adopter ↔ volunteer ───────────────────────
+  socket.on(
+    "sendAdoptionMessage",
+    async ({ roomId, message, senderId, senderName }) => {
+      const Chat = require("./models/ChatModel");
+      try {
+        const chat = await Chat.findById(roomId);
+        if (!chat || chat.status === "closed") return;
+
+        const msg = {
+          sender: senderId,
+          senderName,
+          text: message,
+          timestamp: new Date(),
+        };
+        chat.messages.push(msg);
+        await chat.save();
+
+        // Broadcast to everyone in the room (adopter + volunteer)
+        io.to(roomId).emit("receiveAdoptionMessage", msg);
+      } catch (err) {
+        console.error("Socket sendAdoptionMessage error:", err.message);
+      }
+    },
+  );
+
   socket.on("disconnect", () => {
-    console.log("Volunteer disconnected", socket.id);
+    console.log("Client disconnected:", socket.id);
   });
 });
 
@@ -99,5 +127,3 @@ module.exports.server = server;
 // Start server
 const PORT = process.env.PORT || 5000;
 server.listen(PORT, () => console.log(`Backend running on port ${PORT}`));
-
-app.listen(5000, () => console.log("Backend is running"));

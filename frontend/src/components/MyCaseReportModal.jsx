@@ -1,17 +1,211 @@
+// frontend/src/components/MyCaseReportModal.jsx
 import React, { useState, useEffect, useRef } from "react";
 import { io } from "socket.io-client";
 
 const API_URL = "http://localhost:5000";
 const token = localStorage.getItem("token");
-const user = JSON.parse(localStorage.getItem("user"));
+const user = JSON.parse(localStorage.getItem("user") || "{}");
 const socket = io(API_URL);
+
+// ─────────────────────────────────────────────────────────────────
+//  Adoption Chat Panel  (volunteer ↔ one adopter)
+// ─────────────────────────────────────────────────────────────────
+function AdoptionChatPanel({ application, onClose }) {
+  const [messages, setMessages] = useState([]);
+  const [chatId, setChatId] = useState(null);
+  const [chatText, setChatText] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const messagesEndRef = useRef(null);
+
+  // Fetch / create chat
+  useEffect(() => {
+    const fetchChat = async () => {
+      try {
+        const res = await fetch(
+          `${API_URL}/api/chat/adoption/${application._id}`,
+          { headers: { Authorization: `Bearer ${token}` } },
+        );
+        if (!res.ok) {
+          setError("Could not load chat");
+          return;
+        }
+        const data = await res.json();
+        setChatId(data.chatId);
+        setMessages(data.messages || []);
+        socket.emit("joinRoom", data.chatId);
+      } catch {
+        setError("Connection error");
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchChat();
+  }, [application._id]);
+
+  // Listen for incoming messages
+  useEffect(() => {
+    const handler = (msg) => setMessages((prev) => [...prev, msg]);
+    socket.on("receiveAdoptionMessage", handler);
+    return () => socket.off("receiveAdoptionMessage", handler);
+  }, []);
+
+  // Scroll to bottom
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
+
+  const sendMessage = () => {
+    if (!chatText.trim() || !chatId) return;
+    socket.emit("sendAdoptionMessage", {
+      roomId: chatId,
+      message: chatText,
+      senderId: user.id,
+      senderName: user.name,
+    });
+    setChatText("");
+  };
+
+  const formatTime = (ts) =>
+    new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[200] p-4">
+      <div
+        className="bg-white w-full max-w-md rounded-2xl shadow-2xl flex flex-col"
+        style={{ height: "80vh", maxHeight: "580px" }}
+      >
+        {/* Header */}
+        <div
+          className="flex items-center gap-3 px-5 py-4
+                        bg-gradient-to-r from-orange-700 to-orange-500
+                        rounded-t-2xl text-white shrink-0"
+        >
+          <div
+            className="w-9 h-9 rounded-full bg-white/20 flex items-center
+                          justify-center font-bold text-sm shrink-0"
+          >
+            {(application.fullName || "A").charAt(0).toUpperCase()}
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="font-bold text-sm truncate">
+              {application.fullName || "Adopter"}
+            </p>
+            <p className="text-[11px] text-orange-100">Adoption inquiry chat</p>
+          </div>
+          <button
+            onClick={onClose}
+            className="text-white/80 hover:text-white text-xl font-bold shrink-0"
+          >
+            ✕
+          </button>
+        </div>
+
+        {/* Body */}
+        {loading ? (
+          <div className="flex-1 flex items-center justify-center text-gray-400 text-sm">
+            Loading chat…
+          </div>
+        ) : error ? (
+          <div className="flex-1 flex items-center justify-center text-red-400 text-sm p-4 text-center">
+            ⚠️ {error}
+          </div>
+        ) : (
+          <>
+            <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3 bg-[#FFF9F5]">
+              {messages.length === 0 && (
+                <div
+                  className="flex flex-col items-center justify-center h-full
+                                text-gray-400 text-center"
+                >
+                  <span className="text-3xl mb-2">💬</span>
+                  <p className="text-sm">No messages yet</p>
+                  <p className="text-xs mt-1">Start the conversation!</p>
+                </div>
+              )}
+
+              {messages.map((m, i) => {
+                const senderId =
+                  typeof m.sender === "object" ? m.sender._id : m.sender;
+                const isMe = senderId === user.id;
+                return (
+                  <div
+                    key={i}
+                    className={`flex ${isMe ? "justify-end" : "justify-start"}`}
+                  >
+                    <div
+                      className={`max-w-[75%] flex flex-col ${isMe ? "items-end" : "items-start"}`}
+                    >
+                      {!isMe && (
+                        <p className="text-[11px] text-gray-500 font-semibold mb-0.5 px-1">
+                          {m.senderName || "Adopter"}
+                        </p>
+                      )}
+                      <div
+                        className={`px-3 py-2 rounded-2xl text-sm leading-relaxed
+                        ${
+                          isMe
+                            ? "bg-orange-600 text-white rounded-tr-sm"
+                            : "bg-white text-gray-800 rounded-tl-sm shadow-sm border border-orange-100"
+                        }`}
+                      >
+                        {m.text}
+                      </div>
+                      <p
+                        className={`text-[10px] mt-0.5 px-1
+                        ${isMe ? "text-orange-400" : "text-gray-400"}`}
+                      >
+                        {formatTime(m.timestamp)}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+              <div ref={messagesEndRef} />
+            </div>
+
+            {/* Input */}
+            <div className="px-4 py-3 border-t border-orange-100 bg-white rounded-b-2xl shrink-0">
+              <div className="flex gap-2">
+                <input
+                  value={chatText}
+                  onChange={(e) => setChatText(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") sendMessage();
+                  }}
+                  placeholder="Type a message…"
+                  className="flex-1 border border-orange-200 rounded-xl px-3 py-2
+                             text-sm outline-none focus:ring-2 focus:ring-orange-300
+                             bg-[#FFF9F5]"
+                />
+                <button
+                  onClick={sendMessage}
+                  disabled={!chatText.trim()}
+                  className="bg-orange-600 text-white px-4 py-2 rounded-xl text-sm
+                             font-semibold hover:bg-orange-700 transition
+                             disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  Send
+                </button>
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────
+//  Main Modal
+// ─────────────────────────────────────────────────────────────────
 export default function MyCaseReportModal({
   report,
   onClose,
   onUpdate,
   openChatInitially = false,
 }) {
-  // ------------------- STATE -------------------
+  // ── existing state ──────────────────────────────────────────
   const [updateText, setUpdateText] = useState("");
   const [treatmentDetails, setTreatmentDetails] = useState("");
   const [finalOutcome, setFinalOutcome] = useState("");
@@ -21,35 +215,32 @@ export default function MyCaseReportModal({
   const [chatText, setChatText] = useState("");
   const [chatId, setChatId] = useState(null);
 
-  const messagesEndRef = useRef(null);
-  useEffect(() => {
-    if (openChatInitially) {
-      setShowChat(true);
-    }
-  }, [openChatInitially]);
-  // ------------------- SCROLL TO BOTTOM -------------------
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  };
+  // ── adoption chat state (NEW) ───────────────────────────────
+  const [adoptionApplications, setAdoptionApplications] = useState([]);
+  const [loadingApps, setLoadingApps] = useState(false);
+  const [selectedApplication, setSelectedApplication] = useState(null); // opens AdoptionChatPanel
 
+  const messagesEndRef = useRef(null);
+
+  useEffect(() => {
+    if (openChatInitially) setShowChat(true);
+  }, [openChatInitially]);
+
+  // Scroll rescue chat to bottom
+  const scrollToBottom = () =>
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   useEffect(scrollToBottom, [messages]);
 
-  // ------------------- SOCKET LISTENER (ONCE) -------------------
+  // Socket listener for rescue chat
   useEffect(() => {
-    const handleReceiveMessage = (message) => {
-      setMessages((prev) => [...prev, message]);
-    };
-    socket.on("receiveMessage", handleReceiveMessage);
+    const handler = (message) => setMessages((prev) => [...prev, message]);
+    socket.on("receiveMessage", handler);
+    return () => socket.off("receiveMessage", handler);
+  }, []);
 
-    return () => {
-      socket.off("receiveMessage", handleReceiveMessage);
-    };
-  }, []); // <-- attach only once
-
-  // ------------------- FETCH CHAT -------------------
+  // Fetch rescue chat
   useEffect(() => {
     if (!report || !showChat) return;
-
     const fetchChat = async () => {
       try {
         const res = await fetch(`${API_URL}/api/chat/case/${report._id}`, {
@@ -59,19 +250,39 @@ export default function MyCaseReportModal({
         if (data?.chatId) {
           setChatId(data.chatId);
           setMessages(data.messages || []);
-
-          // Join Socket.IO room safely
           socket.emit("joinRoom", data.chatId);
         }
       } catch (err) {
         console.error("Failed to fetch chat:", err);
       }
     };
-
     fetchChat();
-  }, [report._id, showChat]); // <-- only when report._id or chat opens
+  }, [report._id, showChat]);
 
-  // ------------------- HANDLERS -------------------
+  // ── NEW: fetch adoption applications when outcome is "Put for Adoption" ──
+  useEffect(() => {
+    if (report?.finalOutcome !== "Put for Adoption") return;
+    const fetchApplications = async () => {
+      setLoadingApps(true);
+      try {
+        const res = await fetch(
+          `http://localhost:5000/api/adoption/for-report/${report._id}`,
+          { headers: { Authorization: `Bearer ${token}` } },
+        );
+        if (res.ok) {
+          const data = await res.json();
+          setAdoptionApplications(data);
+        }
+      } catch (err) {
+        console.error("Fetch adoption apps error:", err);
+      } finally {
+        setLoadingApps(false);
+      }
+    };
+    fetchApplications();
+  }, [report._id, report?.finalOutcome]);
+
+  // ── handlers ────────────────────────────────────────────────
   const handleAddUpdate = async () => {
     if (!updateText.trim()) return;
     try {
@@ -149,228 +360,314 @@ export default function MyCaseReportModal({
       console.error("Fetch failed:", err);
     }
   };
-  const sendMessage = async () => {
-    if (!chatText.trim() || !chatId) return;
 
-    try {
-      // Send via socket ONLY, backend will save and emit
-      socket.emit("sendMessage", {
-        roomId: chatId,
-        message: chatText,
-        senderId: user.id,
-        senderName: user.name,
-      });
-      // Clear input locally
-      setChatText("");
-    } catch (err) {
-      console.error("Failed to send message:", err);
-    }
+  const sendMessage = () => {
+    if (!chatText.trim() || !chatId) return;
+    socket.emit("sendMessage", {
+      roomId: chatId,
+      message: chatText,
+      senderId: user.id,
+      senderName: user.name,
+    });
+    setChatText("");
   };
-  // ------------------- RENDER -------------------
+
   if (!report) return null;
 
+  const statusBadgeColor = {
+    Pending: "bg-yellow-100 text-yellow-700",
+    Approved: "bg-green-100  text-green-700",
+    Rejected: "bg-red-100    text-red-600",
+  };
+
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className="bg-white w-full max-w-2xl rounded-2xl shadow-xl relative max-h-[90vh] overflow-y-auto flex flex-col">
-        {/* Close */}
-        <button
-          onClick={onClose}
-          className="absolute top-4 right-4 bg-white rounded-full p-2 shadow z-50"
+    <>
+      <div
+        className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center
+                      justify-center z-50 p-4"
+      >
+        <div
+          className="bg-white w-full max-w-2xl rounded-2xl shadow-xl relative
+                        max-h-[90vh] overflow-y-auto flex flex-col"
         >
-          ✕
-        </button>
+          {/* Close */}
+          <button
+            onClick={onClose}
+            className="absolute top-4 right-4 bg-white rounded-full p-2 shadow z-50"
+          >
+            ✕
+          </button>
 
-        {/* HEADER */}
-        <div className="p-5 border-b sticky top-0 bg-white z-40">
-          <h2 className="text-2xl font-semibold text-gray-800">Case Details</h2>
-        </div>
-
-        {/* CONTENT */}
-        <div className="p-5 space-y-6">
-          {/* INFO */}
-          <div className="bg-gray-50 border rounded-xl p-4 space-y-2 text-sm">
-            <p>
-              <strong>Animal Type:</strong> {report.animalType}
-            </p>
-            <p>
-              <strong>Location:</strong> {report.location?.address}
-            </p>
-            <p>
-              <strong>Description:</strong> {report.description}
-            </p>
-            <p>
-              <strong>Status:</strong> {report.status}
-            </p>
-            <p>
-              <strong>Lead Volunteer:</strong>{" "}
-              {report.leadVolunteer?.name || "Not Assigned"}
-            </p>
+          {/* Header */}
+          <div className="p-5 border-b sticky top-0 bg-white z-40">
+            <h2 className="text-2xl font-semibold text-gray-800">
+              Case Details
+            </h2>
           </div>
 
-          {/* UPDATES */}
-          <div>
-            <h3 className="text-lg font-semibold">Updates</h3>
-            <div className="bg-gray-50 border rounded-xl p-3 max-h-40 overflow-y-auto text-sm">
-              {report.updates?.length > 0 ? (
-                report.updates.map((u, idx) => (
-                  <p key={u._id || idx} className="py-1 border-b text-gray-700">
-                    • {u.message || u}
-                  </p>
-                ))
-              ) : (
-                <p className="text-gray-400">No updates yet.</p>
-              )}
+          {/* Content */}
+          <div className="p-5 space-y-6">
+            {/* Info */}
+            <div className="bg-gray-50 border rounded-xl p-4 space-y-2 text-sm">
+              <p>
+                <strong>Animal Type:</strong> {report.animalType}
+              </p>
+              <p>
+                <strong>Location:</strong> {report.location?.address}
+              </p>
+              <p>
+                <strong>Description:</strong> {report.description}
+              </p>
+              <p>
+                <strong>Status:</strong> {report.status}
+              </p>
+              <p>
+                <strong>Lead Volunteer:</strong>{" "}
+                {report.leadVolunteer?.name || "Not Assigned"}
+              </p>
             </div>
-            <textarea
-              className="w-full mt-3 border rounded-xl p-3 text-sm bg-gray-50 focus:ring-2 focus:ring-orange-300 outline-none"
-              placeholder="Add case update..."
-              value={updateText}
-              onChange={(e) => setUpdateText(e.target.value)}
-            />
-            <button
-              onClick={handleAddUpdate}
-              className="mt-2 w-full py-3 bg-orange-700 text-white rounded-xl hover:bg-orange-800 transition"
-            >
-              Add Update
-            </button>
-          </div>
 
-          {/* TREATMENT */}
-          <div>
-            <h3 className="text-lg font-semibold">Treatment Details</h3>
-            <textarea
-              className="w-full border rounded-xl p-3 text-sm bg-gray-50 focus:ring-2 focus:ring-orange-300 outline-none"
-              placeholder="Add treatment notes..."
-              value={treatmentDetails}
-              onChange={(e) => setTreatmentDetails(e.target.value)}
-            />
-            <button
-              onClick={handleAddTreatment}
-              className="mt-2 w-full py-3 bg-orange-600 text-white rounded-xl hover:bg-orange-700 transition"
-            >
-              Save Treatment
-            </button>
-          </div>
-
-          {/* COMPLETE CASE */}
-          {!showCompletionOptions && report.status !== "Rescued" && (
-            <button
-              onClick={handleMarkCompleted}
-              className="w-full py-3 bg-orange-800 text-white rounded-xl hover:bg-orange-950 transition"
-            >
-              Mark Case as Completed
-            </button>
-          )}
-          {showCompletionOptions && (
+            {/* Updates */}
             <div>
-              <label className="text-gray-700 font-semibold text-lg">
-                Final Outcome:
-              </label>
-              <select
-                className="w-full border p-3 rounded-xl mt-2 bg-gray-50"
-                value={finalOutcome}
-                onChange={(e) => setFinalOutcome(e.target.value)}
-              >
-                <option value="">Select...</option>
-                <option value="Rescued">Rescued</option>
-                <option value="Sent to NGO">Sent to NGO</option>
-                <option value="Put for Adoption">Put for Adoption</option>
-              </select>
+              <h3 className="text-lg font-semibold">Updates</h3>
+              <div className="bg-gray-50 border rounded-xl p-3 max-h-40 overflow-y-auto text-sm">
+                {report.updates?.length > 0 ? (
+                  report.updates.map((u, idx) => (
+                    <p
+                      key={u._id || idx}
+                      className="py-1 border-b text-gray-700"
+                    >
+                      • {u.message || u}
+                    </p>
+                  ))
+                ) : (
+                  <p className="text-gray-400">No updates yet.</p>
+                )}
+              </div>
+              <textarea
+                className="w-full mt-3 border rounded-xl p-3 text-sm bg-gray-50
+                           focus:ring-2 focus:ring-orange-300 outline-none"
+                placeholder="Add case update…"
+                value={updateText}
+                onChange={(e) => setUpdateText(e.target.value)}
+              />
               <button
-                onClick={handleFinalOutcomeSubmit}
-                className="mt-3 w-full py-3 bg-orange-700 text-white rounded-xl hover:bg-orange-800 transition"
+                onClick={handleAddUpdate}
+                className="mt-2 w-full py-3 bg-orange-700 text-white rounded-xl
+                                 hover:bg-orange-800 transition"
               >
-                Submit Outcome
+                Add Update
               </button>
             </div>
-          )}
 
-          {/* CHAT */}
-          {report.status === "Assigned" && (
-            <>
-              {!showChat && (
-                <button
-                  onClick={() => setShowChat(true)}
-                  className="mt-3 w-full py-3 bg-orange-500 text-white rounded-xl hover:bg-orange-600 transition"
+            {/* Treatment */}
+            <div>
+              <h3 className="text-lg font-semibold">Treatment Details</h3>
+              <textarea
+                className="w-full border rounded-xl p-3 text-sm bg-gray-50
+                           focus:ring-2 focus:ring-orange-300 outline-none"
+                placeholder="Add treatment notes…"
+                value={treatmentDetails}
+                onChange={(e) => setTreatmentDetails(e.target.value)}
+              />
+              <button
+                onClick={handleAddTreatment}
+                className="mt-2 w-full py-3 bg-orange-600 text-white rounded-xl
+                                 hover:bg-orange-700 transition"
+              >
+                Save Treatment
+              </button>
+            </div>
+
+            {/* Complete Case */}
+            {!showCompletionOptions && report.status !== "Rescued" && (
+              <button
+                onClick={handleMarkCompleted}
+                className="w-full py-3 bg-orange-800 text-white rounded-xl
+                                 hover:bg-orange-950 transition"
+              >
+                Mark Case as Completed
+              </button>
+            )}
+            {showCompletionOptions && (
+              <div>
+                <label className="text-gray-700 font-semibold text-lg">
+                  Final Outcome:
+                </label>
+                <select
+                  className="w-full border p-3 rounded-xl mt-2 bg-gray-50"
+                  value={finalOutcome}
+                  onChange={(e) => setFinalOutcome(e.target.value)}
                 >
-                  Open Volunteer Chat
+                  <option value="">Select…</option>
+                  <option value="Rescued">Rescued</option>
+                  <option value="Sent to NGO">Sent to NGO</option>
+                  <option value="Put for Adoption">Put for Adoption</option>
+                </select>
+                <button
+                  onClick={handleFinalOutcomeSubmit}
+                  className="mt-3 w-full py-3 bg-orange-700 text-white rounded-xl
+                                   hover:bg-orange-800 transition"
+                >
+                  Submit Outcome
                 </button>
-              )}
+              </div>
+            )}
 
-              {showChat && (
-                <div className="fixed inset-0 bg-black/50 flex justify-center items-center z-50 p-4">
-                  <div className="bg-white w-full max-w-md p-4 rounded-xl flex flex-col h-[80vh]">
-                    <h3 className="font-semibold text-lg mb-2">Case Chat</h3>
+            {/* ── NEW: Adoption Applicants Chat Section ─────────────── */}
+            {report.finalOutcome === "Put for Adoption" && (
+              <div>
+                <h3 className="text-lg font-semibold mb-2 flex items-center gap-2">
+                  💬 Chat with Applicants
+                </h3>
 
-                    {/* Messages container */}
-                    <div className="flex-1 overflow-y-auto mb-2 px-2">
-                      {messages.map((m, i) => {
-                        // Ensure sender comparison is a string
-                        const senderId =
-                          typeof m.sender === "object"
-                            ? m.sender._id
-                            : m.sender;
-                        const isYou = senderId === user.id;
-
-                        return (
-                          <div
-                            key={i}
-                            className={`flex mb-2 ${isYou ? "justify-end" : "justify-start"}`}
-                          >
-                            <div
-                              className={`px-3 py-2 rounded-xl max-w-[70%] ${isYou ? "bg-orange-600 text-white" : "bg-gray-200 text-gray-800"}`}
-                            >
-                              {!isYou && (
-                                <p className="font-semibold text-sm mb-1">
-                                  {m.senderName}
-                                </p>
-                              )}
-                              <p className="text-sm">{m.text}</p>
-                              <p className="text-xs text-gray-500 mt-1 text-right">
-                                {new Date(m.timestamp).toLocaleTimeString([], {
-                                  hour: "2-digit",
-                                  minute: "2-digit",
-                                })}
-                              </p>
-                            </div>
-                          </div>
-                        );
-                      })}
-                      <div ref={messagesEndRef} />
-                    </div>
-
-                    {/* Input */}
-                    <div className="flex gap-2 mt-auto">
-                      <input
-                        value={chatText}
-                        onChange={(e) => setChatText(e.target.value)}
-                        className="border p-2 flex-1 rounded"
-                        placeholder="Type a message..."
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") sendMessage();
-                        }}
-                      />
-                      <button
-                        onClick={sendMessage}
-                        className="bg-orange-600 text-white px-4 rounded"
+                {loadingApps ? (
+                  <p className="text-gray-400 text-sm">Loading applicants…</p>
+                ) : adoptionApplications.length === 0 ? (
+                  <div className="bg-orange-50 border border-orange-200 rounded-xl p-4 text-sm text-gray-500">
+                    No adoption applications yet for this animal.
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {adoptionApplications.map((app) => (
+                      <div
+                        key={app._id}
+                        className="flex items-center justify-between bg-orange-50
+                                      border border-orange-200 rounded-xl px-4 py-3"
                       >
-                        Send
+                        <div>
+                          <p className="font-semibold text-sm text-gray-800">
+                            {app.fullName}
+                          </p>
+                          <p className="text-xs text-gray-500">{app.phone}</p>
+                          <span
+                            className={`inline-block mt-1 text-[11px] font-semibold
+                                           px-2 py-0.5 rounded-full
+                                           ${statusBadgeColor[app.status] || "bg-gray-100 text-gray-600"}`}
+                          >
+                            {app.status}
+                          </span>
+                        </div>
+                        <button
+                          onClick={() => setSelectedApplication(app)}
+                          className="bg-orange-600 text-white px-4 py-2 rounded-xl
+                                     text-sm font-semibold hover:bg-orange-700 transition"
+                        >
+                          💬 Chat
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ── Rescue team chat ───────────────────────────────────── */}
+            {report.status === "Assigned" && (
+              <>
+                {!showChat && (
+                  <button
+                    onClick={() => setShowChat(true)}
+                    className="mt-3 w-full py-3 bg-orange-500 text-white rounded-xl
+                                     hover:bg-orange-600 transition"
+                  >
+                    Open Volunteer Chat
+                  </button>
+                )}
+
+                {showChat && (
+                  <div
+                    className="fixed inset-0 bg-black/50 flex justify-center
+                                  items-center z-50 p-4"
+                  >
+                    <div
+                      className="bg-white w-full max-w-md p-4 rounded-xl
+                                    flex flex-col h-[80vh]"
+                    >
+                      <h3 className="font-semibold text-lg mb-2">Case Chat</h3>
+
+                      <div className="flex-1 overflow-y-auto mb-2 px-2">
+                        {messages.map((m, i) => {
+                          const senderId =
+                            typeof m.sender === "object"
+                              ? m.sender._id
+                              : m.sender;
+                          const isYou = senderId === user.id;
+                          return (
+                            <div
+                              key={i}
+                              className={`flex mb-2 ${isYou ? "justify-end" : "justify-start"}`}
+                            >
+                              <div
+                                className={`px-3 py-2 rounded-xl max-w-[70%]
+                                ${
+                                  isYou
+                                    ? "bg-orange-600 text-white"
+                                    : "bg-gray-200 text-gray-800"
+                                }`}
+                              >
+                                {!isYou && (
+                                  <p className="font-semibold text-sm mb-1">
+                                    {m.senderName}
+                                  </p>
+                                )}
+                                <p className="text-sm">{m.text}</p>
+                                <p className="text-xs text-gray-500 mt-1 text-right">
+                                  {new Date(m.timestamp).toLocaleTimeString(
+                                    [],
+                                    {
+                                      hour: "2-digit",
+                                      minute: "2-digit",
+                                    },
+                                  )}
+                                </p>
+                              </div>
+                            </div>
+                          );
+                        })}
+                        <div ref={messagesEndRef} />
+                      </div>
+
+                      <div className="flex gap-2 mt-auto">
+                        <input
+                          value={chatText}
+                          onChange={(e) => setChatText(e.target.value)}
+                          className="border p-2 flex-1 rounded"
+                          placeholder="Type a message…"
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") sendMessage();
+                          }}
+                        />
+                        <button
+                          onClick={sendMessage}
+                          className="bg-orange-600 text-white px-4 rounded"
+                        >
+                          Send
+                        </button>
+                      </div>
+
+                      <button
+                        onClick={() => setShowChat(false)}
+                        className="mt-2 text-sm text-gray-500"
+                      >
+                        Close Chat
                       </button>
                     </div>
-
-                    <button
-                      onClick={() => setShowChat(false)}
-                      className="mt-2 text-sm text-gray-500"
-                    >
-                      Close Chat
-                    </button>
                   </div>
-                </div>
-              )}
-            </>
-          )}
+                )}
+              </>
+            )}
+          </div>
         </div>
       </div>
-    </div>
+
+      {/* ── Adoption Chat Panel (rendered on top) ───────────────── */}
+      {selectedApplication && (
+        <AdoptionChatPanel
+          application={selectedApplication}
+          onClose={() => setSelectedApplication(null)}
+        />
+      )}
+    </>
   );
 }

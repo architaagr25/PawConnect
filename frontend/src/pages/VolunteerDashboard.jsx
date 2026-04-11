@@ -6,21 +6,17 @@ import CompletedCaseReportModal from "../components/CompletedCaseReportModal";
 export default function VolunteerDashboard() {
   const [allReports, setAllReports] = useState([]);
   const [myCases, setMyCases] = useState([]);
-  const [activeTab, setActiveTab] = useState("available"); // FIXED typo
+  const [activeTab, setActiveTab] = useState("available");
   const [selected, setSelected] = useState(null);
 
   const user = JSON.parse(localStorage.getItem("user"));
   const token = localStorage.getItem("token");
 
-  // 🔹 Fetch ALL reports (for Available tab)
   const fetchReports = async () => {
     try {
       const res = await fetch("http://localhost:5000/api/reports/all", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { Authorization: `Bearer ${token}` },
       });
-
       const data = await res.json();
       setAllReports(Array.isArray(data) ? data : []);
     } catch (err) {
@@ -28,13 +24,11 @@ export default function VolunteerDashboard() {
     }
   };
 
-  // 🔹 Fetch ONLY volunteer's cases (My + Completed)
   const fetchMyCases = async () => {
     try {
       const res = await fetch("http://localhost:5000/api/volunteer/my-cases", {
         headers: { Authorization: `Bearer ${token}` },
       });
-
       const data = await res.json();
       setMyCases(Array.isArray(data) ? data : []);
     } catch (err) {
@@ -46,33 +40,22 @@ export default function VolunteerDashboard() {
     fetchReports();
     fetchMyCases();
   }, []);
+
   const availableReports = allReports.filter((r) => {
     if (!r) return false;
-
-    // Hide rescued
     if (r.status === "Rescued") return false;
-
-    // Get lead id properly
     const leadId =
       typeof r.leadVolunteer === "object"
         ? r.leadVolunteer?._id
         : r.leadVolunteer;
-
-    // Hide if current user is lead
     if (leadId === user.id) return false;
-
-    // Hide if current user already support
     const isSupport = r.supportVolunteers?.some((v) => {
       const supportId = typeof v === "object" ? v._id : v;
       return supportId === user.id;
     });
-
     if (isSupport) return false;
-
-    // Hide if support full
     if (r.supportVolunteers?.length >= (r.maxSupportVolunteers || 5))
       return false;
-
     return true;
   });
 
@@ -107,7 +90,6 @@ export default function VolunteerDashboard() {
           >
             Available
           </button>
-
           <button
             onClick={() => setActiveTab("my")}
             className={`px-4 py-2 rounded-lg ${
@@ -116,7 +98,6 @@ export default function VolunteerDashboard() {
           >
             My Cases
           </button>
-
           <button
             onClick={() => setActiveTab("completed")}
             className={`px-4 py-2 rounded-lg ${
@@ -154,7 +135,7 @@ export default function VolunteerDashboard() {
                     {r.status}
                   </span>
 
-                  {/* 🔥 NEW BUTTONS */}
+                  {/* ── My Cases: View + Chat buttons ── */}
                   {activeTab === "my" && (
                     <div className="flex gap-2 mt-3">
                       <button
@@ -163,7 +144,6 @@ export default function VolunteerDashboard() {
                       >
                         View
                       </button>
-
                       <button
                         onClick={() => setSelected({ ...r, openChat: true })}
                         className="flex-1 py-2 bg-orange-600 text-white rounded-lg text-sm"
@@ -172,13 +152,38 @@ export default function VolunteerDashboard() {
                       </button>
                     </div>
                   )}
+
+                  {/* ── Completed: View + Chat buttons (same pattern) ── */}
+                  {activeTab === "completed" && (
+                    <div className="flex gap-2 mt-3">
+                      <button
+                        onClick={() =>
+                          setSelected({ ...r, openAdoptionChat: false })
+                        }
+                        className="flex-1 py-2 bg-gray-200 rounded-lg text-sm"
+                      >
+                        View
+                      </button>
+                      {/* Only show Chat button if the animal was put for adoption */}
+                      {r.finalOutcome === "Put for Adoption" && (
+                        <button
+                          onClick={() =>
+                            setSelected({ ...r, openAdoptionChat: true })
+                          }
+                          className="flex-1 py-2 bg-orange-600 text-white rounded-lg text-sm"
+                        >
+                          💬 Chat
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
             ))
           )}
         </div>
 
-        {/* MODAL */}
+        {/* MODALS */}
         {selected && (
           <>
             {activeTab === "my" && (
@@ -216,42 +221,28 @@ export default function VolunteerDashboard() {
             {activeTab === "completed" && (
               <CompletedCaseReportModal
                 report={selected}
+                openAdoptionChatInitially={selected?.openAdoptionChat}
                 onClose={() => setSelected(null)}
               />
             )}
           </>
         )}
       </div>
+
       {/* Fixed Footer */}
-<footer
-  className="
-    fixed bottom-0 left-0 w-full
-    bg-orange-200/40 backdrop-blur-md
-    h-16 flex items-center
-    shadow-[0_-2px_8px_rgba(0,0,0,0.1)]
-    border-t border-orange-300
-    z-10
-  "
->
-  <div className="w-full max-w-7xl mx-auto px-6 flex justify-between items-center text-gray-800">
-
-    {/* Left */}
-    <div className="font-bold text-lg">PawConnect</div>
-
-    {/* Center */}
-    <div className="text-sm text-center hidden sm:block">
-      Helping animals find their forever homes since 2025
-    </div>
-
-    {/* Right */}
-    <div className="flex gap-4 text-sm cursor-pointer">
-      <span className="hover:text-gray-900">Privacy</span>
-      <span className="hover:text-gray-900">Terms</span>
-      <span className=" hover:text-gray-900">Contact</span>
-    </div>
-
-  </div>
-</footer>
+      <footer className="fixed bottom-0 left-0 w-full bg-orange-200/40 backdrop-blur-md h-16 flex items-center shadow-[0_-2px_8px_rgba(0,0,0,0.1)] border-t border-orange-300 z-10">
+        <div className="w-full max-w-7xl mx-auto px-6 flex justify-between items-center text-gray-800">
+          <div className="font-bold text-lg">PawConnect</div>
+          <div className="text-sm text-center hidden sm:block">
+            Helping animals find their forever homes since 2025
+          </div>
+          <div className="flex gap-4 text-sm cursor-pointer">
+            <span className="hover:text-gray-900">Privacy</span>
+            <span className="hover:text-gray-900">Terms</span>
+            <span className="hover:text-gray-900">Contact</span>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }
