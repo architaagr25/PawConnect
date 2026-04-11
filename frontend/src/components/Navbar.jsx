@@ -13,7 +13,7 @@ const Navbar = () => {
     gsap.fromTo(
       navRef.current,
       { y: -60, opacity: 0 },
-      { y: 0, opacity: 1, duration: 1, ease: "power3.out" }
+      { y: 0, opacity: 1, duration: 1, ease: "power3.out" },
     );
   }, []);
 
@@ -23,7 +23,7 @@ const Navbar = () => {
       gsap.fromTo(
         menuRef.current,
         { y: -20, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.4, ease: "power2.out" }
+        { y: 0, opacity: 1, duration: 0.4, ease: "power2.out" },
       );
     } else {
       gsap.to(menuRef.current, { y: -10, opacity: 0, duration: 0.3 });

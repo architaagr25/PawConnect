@@ -331,18 +331,6 @@ export default function VolunteerDashboard() {
                         >
                           View
                         </button>
-                        {r.finalOutcome === "Put for Adoption" && (
-                          <button
-                            onClick={() =>
-                              setSelected({ ...r, openAdoptionChat: true })
-                            }
-                            className="flex-1 py-2 bg-[#A14100] text-white
-                                       rounded-xl text-sm font-semibold
-                                       hover:bg-[#8f3900] transition"
-                          >
-                            💬 Chat
-                          </button>
-                        )}
                       </div>
                     )}
                   </div>

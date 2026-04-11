@@ -7,7 +7,10 @@ const CTASection = () => {
 
   useEffect(() => {
     // Ensure section and button are visible
-    gsap.set([ctaRef.current, buttonRef.current], { opacity: 1, visibility: "visible" });
+    gsap.set([ctaRef.current, buttonRef.current], {
+      opacity: 1,
+      visibility: "visible",
+    });
 
     // Entrance animation
     gsap.from(ctaRef.current, {
@@ -33,7 +36,6 @@ const CTASection = () => {
       className="relative py-20 px-6 sm:px-10 text-center overflow-hidden 
                  bg-gradient-to-r from-[#FFF7D1] via-[#FFECC8] to-[#FFD09B]
                  flex flex-col items-center justify-center"
-      
     >
       {/* Soft Glowing Background Accents */}
       <div className="absolute top-0 left-0 w-72 h-72 bg-[#FFB0B0] rounded-full blur-[120px] opacity-30 -z-10"></div>
@@ -46,7 +48,8 @@ const CTASection = () => {
 
       {/* Subtext */}
       <p className="text-lg sm:text-xl text-[#4A2F1B] mb-10 max-w-xl mx-auto font-medium leading-relaxed">
-        Be part of the warmest pet community — connect, share, and make furry friends for life!
+        Be part of the warmest pet community — connect, share, and make furry
+        friends for life!
       </p>
 
       {/* CTA Button */}

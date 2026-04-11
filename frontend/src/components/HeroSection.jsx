@@ -17,7 +17,7 @@ const HeroSection = () => {
         buttonRef.current,
         imgRef.current,
       ],
-      { opacity: 0 }
+      { opacity: 0 },
     );
 
     const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
@@ -48,8 +48,8 @@ const HeroSection = () => {
           ref={titleRef}
           className="text-4xl sm:text-5xl md:text-7xl font-extrabold text-[#3B2F2F] leading-tight drop-shadow-[0_2px_3px_rgba(0,0,0,0.25)]"
         >
-          Connecting{" "}
-          <span className="text-[#FF8C8C] text-6xl">Paws</span>, <br />
+          Connecting <span className="text-[#FF8C8C] text-6xl">Paws</span>,{" "}
+          <br />
           Spreading <span className="text-[#FF9B59] text-6xl">Love</span> 🐾
         </h1>
 
