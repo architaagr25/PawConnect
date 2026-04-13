@@ -4,6 +4,7 @@ import gsap from "gsap";
 import VolunteerReportDetailsModal from "../components/VolunteerReportDetailsModal";
 import MyCaseReportModal from "../components/MyCaseReportModal";
 import CompletedCaseReportModal from "../components/CompletedCaseReportModal";
+import ApplicationsModal from "../components/ApplicationsModal";
 import DashboardNav from "../components/DashboardNav";
 import DashboardFooter from "../components/DashboardFooter";
 import AdoptionChatModal from "../components/AdoptionChatModal";
@@ -165,7 +166,13 @@ export default function VolunteerDashboard() {
   const [allReports, setAllReports] = useState([]);
   const [myCases, setMyCases] = useState([]);
   const [activeTab, setActiveTab] = useState("available");
-  const [selected, setSelected] = useState(null);
+
+  // Modal state — each has its own purpose
+  const [detailsReport, setDetailsReport] = useState(null); // CompletedCaseReportModal
+  const [applicationsReport, setApplicationsReport] = useState(null); // ApplicationsModal (NEW)
+  const [selectedAvailable, setSelectedAvailable] = useState(null); // VolunteerReportDetailsModal
+  const [selectedMy, setSelectedMy] = useState(null); // MyCaseReportModal
+
   const [volunteerLocation, setVolunteerLocation] = useState(null);
   const [notifications, setNotifications] = useState([]);
   const [showNotifPanel, setShowNotifPanel] = useState(false);
@@ -249,7 +256,6 @@ export default function VolunteerDashboard() {
     return () => clearInterval(interval);
   }, [fetchAdoptionNotifications]);
 
-  // GSAP Entrance Animation
   useEffect(() => {
     gsap.fromTo(
       ".v-card",
@@ -415,7 +421,7 @@ export default function VolunteerDashboard() {
                     : {}
                 }
               >
-                {t.icon} {t.label}
+                {t.label}
               </button>
             ))}
           </div>
@@ -464,10 +470,17 @@ export default function VolunteerDashboard() {
               return (
                 <div
                   key={r._id}
-                  onClick={() => setSelected(r)}
-                  className={`v-card bg-white rounded-2xl border overflow-hidden cursor-pointer hover:-translate-y-1 hover:shadow-lg transition-all duration-200 ${sc.border}`}
+                  className={`v-card bg-white rounded-2xl border overflow-hidden hover:-translate-y-1 hover:shadow-lg transition-all duration-200 ${sc.border}`}
                 >
-                  <div className="relative">
+                  {/* Card image — clicking opens details */}
+                  <div
+                    className="relative cursor-pointer"
+                    onClick={() => {
+                      if (activeTab === "available") setSelectedAvailable(r);
+                      else if (activeTab === "my") setSelectedMy(r);
+                      else setDetailsReport(r);
+                    }}
+                  >
                     <img
                       src={r.imageUrl}
                       alt={r.animalType}
@@ -492,45 +505,78 @@ export default function VolunteerDashboard() {
                       {r.animalType}
                     </p>
                   </div>
+
+                  {/* Card footer */}
                   <div className="px-4 py-3">
-                    <p className="text-xs text-[#8B6340] truncate">
+                    <p className="text-xs text-[#8B6340] truncate mb-3">
                       📍 {r.location?.address || "Unknown location"}
                     </p>
-                    {activeTab === "available" && r._distKm !== null && (
-                      <p className="text-[10px] text-orange-600 font-bold mt-1">
-                        ~{formatDist(r._distKm)} away
-                      </p>
+
+                    {/* ── AVAILABLE tab buttons ── */}
+                    {activeTab === "available" && (
+                      <button
+                        onClick={() => setSelectedAvailable(r)}
+                        className="w-full py-2 bg-[#FFF7ED] text-[#A14100] border border-[#FFD09B] rounded-xl text-xs font-bold hover:bg-orange-100 transition-colors"
+                      >
+                        Details →
+                      </button>
                     )}
 
-                    {/* Action Buttons for Volunteer flow */}
-                    <div className="mt-3 flex gap-2">
-                      {activeTab === "my" && (
-                        <>
-                          <button className="flex-1 py-2 bg-gray-50 text-[#8B6340] rounded-xl text-xs font-bold border border-gray-200">
-                            View
+                    {/* ── MY CASES tab buttons ── */}
+                    {activeTab === "my" && (
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => setSelectedMy(r)}
+                          className="flex-1 py-2 bg-gray-50 text-[#8B6340] rounded-xl text-xs font-bold border border-gray-200 hover:bg-gray-100 transition-colors"
+                        >
+                          View
+                        </button>
+                        <button
+                          onClick={() =>
+                            setSelectedMy({ ...r, openChat: true })
+                          }
+                          className="flex-1 py-2 text-white rounded-xl text-xs font-bold"
+                          style={{
+                            background:
+                              "linear-gradient(135deg,#A14100,#EA6A00)",
+                          }}
+                        >
+                          Chat
+                        </button>
+                      </div>
+                    )}
+
+                    {/* ── COMPLETED tab buttons ── */}
+                    {activeTab === "completed" &&
+                      (r.finalOutcome === "Put for Adoption" ? (
+                        /* Two buttons: Details + Applications */
+                        <div className="flex gap-2">
+                          <button
+                            onClick={() => setDetailsReport(r)}
+                            className="flex-1 py-2 bg-[#FFF7ED] text-[#A14100] border border-[#FFD09B] rounded-xl text-xs font-bold hover:bg-[#FFE4C4] transition-colors"
+                          >
+                            Details
                           </button>
                           <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setSelected({ ...r, openChat: true });
+                            onClick={() => setApplicationsReport(r)}
+                            className="flex-1 py-2 text-white rounded-xl text-xs font-bold hover:opacity-90 transition-opacity"
+                            style={{
+                              background:
+                                "linear-gradient(135deg,#A14100,#EA6A00)",
                             }}
-                            className="flex-1 py-2 bg-[#A14100] text-white rounded-xl text-xs font-bold"
                           >
-                            Chat
+                            Applications
                           </button>
-                        </>
-                      )}
-                      {activeTab === "available" && (
-                        <button className="w-full py-2 bg-[#FFF7ED] text-[#A14100] border border-[#FFD09B] rounded-xl text-xs font-bold hover:bg-orange-100 transition-colors">
-                          Details →
+                        </div>
+                      ) : (
+                        /* Single Details button for all other outcomes */
+                        <button
+                          onClick={() => setDetailsReport(r)}
+                          className="w-full py-2 bg-[#FFF7ED] text-[#A14100] border border-[#FFD09B] rounded-xl text-xs font-bold hover:bg-[#FFE4C4] transition-colors"
+                        >
+                          View Details
                         </button>
-                      )}
-                      {activeTab === "completed" && (
-                        <button className="w-full py-2 bg-gray-50 text-[#8B6340] border border-gray-200 rounded-xl text-xs font-bold">
-                          Review Case
-                        </button>
-                      )}
-                    </div>
+                      ))}
                   </div>
                 </div>
               );
@@ -541,46 +587,57 @@ export default function VolunteerDashboard() {
 
       <DashboardFooter />
 
-      {/* Modals */}
-      {selected && (
-        <>
-          {activeTab === "my" && (
-            <MyCaseReportModal
-              report={selected}
-              openChatInitially={selected?.openChat}
-              onUpdate={(updated) => {
-                setMyCases((prev) =>
-                  prev.map((r) => (r._id === updated._id ? updated : r)),
-                );
-                setSelected(updated);
-              }}
-              onClose={() => {
-                setSelected(null);
-                fetchReports();
-                fetchMyCases();
-              }}
-            />
-          )}
-          {activeTab === "available" && (
-            <VolunteerReportDetailsModal
-              report={selected}
-              onSuccess={() => {
-                fetchReports();
-                fetchMyCases();
-                setSelected(null);
-              }}
-              onClose={() => setSelected(null)}
-            />
-          )}
-          {activeTab === "completed" && (
-            <CompletedCaseReportModal
-              report={selected}
-              onClose={() => setSelected(null)}
-            />
-          )}
-        </>
+      {/* ── MODALS ── */}
+
+      {/* Available tab */}
+      {selectedAvailable && (
+        <VolunteerReportDetailsModal
+          report={selectedAvailable}
+          onSuccess={() => {
+            fetchReports();
+            fetchMyCases();
+            setSelectedAvailable(null);
+          }}
+          onClose={() => setSelectedAvailable(null)}
+        />
       )}
 
+      {/* My Cases tab */}
+      {selectedMy && (
+        <MyCaseReportModal
+          report={selectedMy}
+          openChatInitially={selectedMy?.openChat}
+          onUpdate={(updated) => {
+            setMyCases((prev) =>
+              prev.map((r) => (r._id === updated._id ? updated : r)),
+            );
+            setSelectedMy(updated);
+          }}
+          onClose={() => {
+            setSelectedMy(null);
+            fetchReports();
+            fetchMyCases();
+          }}
+        />
+      )}
+
+      {/* Completed tab — Details (no applicants) */}
+      {detailsReport && (
+        <CompletedCaseReportModal
+          report={detailsReport}
+          onClose={() => setDetailsReport(null)}
+        />
+      )}
+
+      {/* Completed tab — Applications only */}
+      {applicationsReport && (
+        <ApplicationsModal
+          report={applicationsReport}
+          onClose={() => setApplicationsReport(null)}
+        />
+      )}
+
+      {/* Notification adoption chat */}
       {notifChatApp && (
         <AdoptionChatModal
           applicationId={notifChatApp._id}
