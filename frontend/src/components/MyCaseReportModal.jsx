@@ -16,7 +16,6 @@ function AdoptionChatPanel({ application, onClose }) {
   const [chatText, setChatText] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [confirming, setConfirming] = useState(false);
   const messagesEndRef = useRef(null);
 
   useEffect(() => {
@@ -24,14 +23,9 @@ function AdoptionChatPanel({ application, onClose }) {
       try {
         const res = await fetch(
           `${API_URL}/api/chat/adoption/${application._id}`,
-          {
-            headers: { Authorization: `Bearer ${token}` },
-          },
+          { headers: { Authorization: `Bearer ${token}` } },
         );
-        if (!res.ok) {
-          setError("Could not load chat");
-          return;
-        }
+        if (!res.ok) { setError("Could not load chat"); return; }
         const data = await res.json();
         setChatId(data.chatId);
         setMessages(data.messages || []);
@@ -66,43 +60,8 @@ function AdoptionChatPanel({ application, onClose }) {
     setChatText("");
   };
 
-  // Volunteer confirms handover
-  const handleVolunteerConfirm = async () => {
-    if (
-      !window.confirm("Confirm that you have handed the animal to the adopter?")
-    )
-      return;
-    setConfirming(true);
-    try {
-      const res = await fetch(
-        `${API_URL}/api/adoption/${application._id}/volunteer-confirm`,
-        {
-          method: "PATCH",
-          headers: { Authorization: `Bearer ${token}` },
-        },
-      );
-      if (res.ok) {
-        alert("✅ Handover confirmed! The adopter will now confirm receipt.");
-        onClose();
-      } else {
-        const d = await res.json();
-        alert(d.message || "Failed to confirm");
-      }
-    } catch {
-      alert("Something went wrong");
-    } finally {
-      setConfirming(false);
-    }
-  };
-
   const formatTime = (ts) =>
     new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-
-  const canConfirm =
-    application.status === "Approved" && !application.volunteerConfirmed;
-  const alreadyConfirmed =
-    application.volunteerConfirmed &&
-    application.status === "Awaiting Completion";
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[200] p-4">
@@ -116,64 +75,19 @@ function AdoptionChatPanel({ application, onClose }) {
             {(application.fullName || "A").charAt(0).toUpperCase()}
           </div>
           <div className="flex-1 min-w-0">
-            <p className="font-bold text-sm truncate">
-              {application.fullName || "Adopter"}
-            </p>
+            <p className="font-bold text-sm truncate">{application.fullName || "Adopter"}</p>
             <p className="text-[11px] text-orange-100">
-              Status:{" "}
-              <span className="font-semibold">{application.status}</span>
+              Status: <span className="font-semibold">{application.status}</span>
             </p>
           </div>
-          <button
-            onClick={onClose}
-            className="text-white/80 hover:text-white text-xl font-bold shrink-0"
-          >
-            ✕
-          </button>
+          <button onClick={onClose} className="text-white/80 hover:text-white text-xl font-bold shrink-0">✕</button>
         </div>
-
-        {/* Volunteer confirm banner */}
-        {canConfirm && (
-          <div className="px-4 py-3 bg-green-50 border-b border-green-200 shrink-0">
-            <p className="text-xs font-semibold text-green-800 mb-2">
-              🤝 Ready to hand over to this adopter?
-            </p>
-            <button
-              onClick={handleVolunteerConfirm}
-              disabled={confirming}
-              className="w-full py-2 bg-green-600 text-white rounded-xl text-sm font-semibold
-                         hover:bg-green-700 transition disabled:opacity-60"
-            >
-              {confirming ? "Confirming…" : "✅ Confirm Handover to Adopter"}
-            </button>
-          </div>
-        )}
-
-        {alreadyConfirmed && (
-          <div className="px-4 py-2 bg-blue-50 border-b border-blue-200 shrink-0 text-center">
-            <p className="text-xs font-semibold text-blue-700">
-              ✅ Handover confirmed — waiting for adopter to confirm receipt
-            </p>
-          </div>
-        )}
-
-        {application.status === "Completed" && (
-          <div className="px-4 py-2 bg-emerald-50 border-b border-emerald-200 shrink-0 text-center">
-            <p className="text-xs font-semibold text-emerald-700">
-              🎉 Adoption fully completed!
-            </p>
-          </div>
-        )}
 
         {/* Body */}
         {loading ? (
-          <div className="flex-1 flex items-center justify-center text-gray-400 text-sm">
-            Loading chat…
-          </div>
+          <div className="flex-1 flex items-center justify-center text-gray-400 text-sm">Loading chat…</div>
         ) : error ? (
-          <div className="flex-1 flex items-center justify-center text-red-400 text-sm p-4 text-center">
-            ⚠️ {error}
-          </div>
+          <div className="flex-1 flex items-center justify-center text-red-400 text-sm p-4 text-center">⚠️ {error}</div>
         ) : (
           <>
             <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3 bg-[#FFF9F5]">
@@ -184,31 +98,21 @@ function AdoptionChatPanel({ application, onClose }) {
                 </div>
               )}
               {messages.map((m, i) => {
-                const senderId =
-                  typeof m.sender === "object" ? m.sender._id : m.sender;
+                const senderId = typeof m.sender === "object" ? m.sender._id : m.sender;
                 const isMe = senderId === user.id;
                 return (
-                  <div
-                    key={i}
-                    className={`flex ${isMe ? "justify-end" : "justify-start"}`}
-                  >
-                    <div
-                      className={`max-w-[75%] flex flex-col ${isMe ? "items-end" : "items-start"}`}
-                    >
+                  <div key={i} className={`flex ${isMe ? "justify-end" : "justify-start"}`}>
+                    <div className={`max-w-[75%] flex flex-col ${isMe ? "items-end" : "items-start"}`}>
                       {!isMe && (
                         <p className="text-[11px] text-gray-500 font-semibold mb-0.5 px-1">
                           {m.senderName || "Adopter"}
                         </p>
                       )}
-                      <div
-                        className={`px-3 py-2 rounded-2xl text-sm leading-relaxed
-                        ${isMe ? "bg-orange-600 text-white rounded-tr-sm" : "bg-white text-gray-800 rounded-tl-sm shadow-sm border border-orange-100"}`}
-                      >
+                      <div className={`px-3 py-2 rounded-2xl text-sm leading-relaxed
+                        ${isMe ? "bg-orange-600 text-white rounded-tr-sm" : "bg-white text-gray-800 rounded-tl-sm shadow-sm border border-orange-100"}`}>
                         {m.text}
                       </div>
-                      <p
-                        className={`text-[10px] mt-0.5 px-1 ${isMe ? "text-orange-400" : "text-gray-400"}`}
-                      >
+                      <p className={`text-[10px] mt-0.5 px-1 ${isMe ? "text-orange-400" : "text-gray-400"}`}>
                         {formatTime(m.timestamp)}
                       </p>
                     </div>
@@ -222,9 +126,7 @@ function AdoptionChatPanel({ application, onClose }) {
                 <input
                   value={chatText}
                   onChange={(e) => setChatText(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") sendMessage();
-                  }}
+                  onKeyDown={(e) => { if (e.key === "Enter") sendMessage(); }}
                   placeholder="Type a message…"
                   className="flex-1 border border-orange-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-orange-300 bg-[#FFF9F5]"
                 />
@@ -265,6 +167,7 @@ export default function MyCaseReportModal({
   const [adoptionApplications, setAdoptionApplications] = useState([]);
   const [loadingApps, setLoadingApps] = useState(false);
   const [selectedApplication, setSelectedApplication] = useState(null);
+  const [actionLoading, setActionLoading] = useState(null); // appId being actioned
 
   const messagesEndRef = useRef(null);
 
@@ -272,8 +175,7 @@ export default function MyCaseReportModal({
     if (openChatInitially) setShowChat(true);
   }, [openChatInitially]);
 
-  const scrollToBottom = () =>
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  const scrollToBottom = () => messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   useEffect(scrollToBottom, [messages]);
 
   useEffect(() => {
@@ -303,77 +205,54 @@ export default function MyCaseReportModal({
   }, [report._id, showChat]);
 
   // Fetch adoption applications for "Put for Adoption" cases
-  useEffect(() => {
+  const fetchApplications = async () => {
     if (report?.finalOutcome !== "Put for Adoption") return;
-    const fetchApplications = async () => {
-      setLoadingApps(true);
-      try {
-        const res = await fetch(
-          `http://localhost:5000/api/adoption/for-report/${report._id}`,
-          {
-            headers: { Authorization: `Bearer ${token}` },
-          },
-        );
-        if (res.ok) setAdoptionApplications(await res.json());
-      } catch (err) {
-        console.error("Fetch adoption apps error:", err);
-      } finally {
-        setLoadingApps(false);
-      }
-    };
+    setLoadingApps(true);
+    try {
+      const res = await fetch(
+        `${API_URL}/api/adoption/for-report/${report._id}`,
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
+      if (res.ok) setAdoptionApplications(await res.json());
+    } catch (err) {
+      console.error("Fetch adoption apps error:", err);
+    } finally {
+      setLoadingApps(false);
+    }
+  };
+
+  useEffect(() => {
     fetchApplications();
   }, [report._id, report?.finalOutcome]);
 
   const handleAddUpdate = async () => {
     if (!updateText.trim()) return;
     try {
-      const res = await fetch(
-        `${API_URL}/api/reports/${report._id}/addUpdate`,
-        {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ updateText }),
-        },
-      );
+      const res = await fetch(`${API_URL}/api/reports/${report._id}/addUpdate`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ updateText }),
+      });
       const data = await res.json();
-      if (!res.ok)
-        return alert(
-          data.message || "Only the Lead Volunteer can perform this action",
-        );
+      if (!res.ok) return alert(data.message || "Only the Lead Volunteer can perform this action");
       onUpdate(data);
       setUpdateText("");
-    } catch (err) {
-      console.error(err);
-    }
+    } catch (err) { console.error(err); }
   };
 
   const handleAddTreatment = async () => {
     if (!treatmentDetails.trim()) return;
     try {
-      const res = await fetch(
-        `${API_URL}/api/reports/${report._id}/add-treatment`,
-        {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ treatmentDetails }),
-        },
-      );
+      const res = await fetch(`${API_URL}/api/reports/${report._id}/add-treatment`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ treatmentDetails }),
+      });
       const data = await res.json();
-      if (!res.ok)
-        return alert(
-          data.message || "Only the Lead Volunteer can perform this action",
-        );
+      if (!res.ok) return alert(data.message || "Only the Lead Volunteer can perform this action");
       onUpdate(data);
       setTreatmentDetails("");
-    } catch (err) {
-      console.error(err);
-    }
+    } catch (err) { console.error(err); }
   };
 
   const handleFinalOutcomeSubmit = async () => {
@@ -381,23 +260,15 @@ export default function MyCaseReportModal({
     try {
       const res = await fetch(`${API_URL}/api/reports/${report._id}/complete`, {
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ finalOutcome }),
       });
       const data = await res.json();
-      if (!res.ok)
-        return alert(
-          data.message || "Only the Lead Volunteer can perform this action",
-        );
+      if (!res.ok) return alert(data.message || "Only the Lead Volunteer can perform this action");
       onUpdate(data);
       setShowCompletionOptions(false);
       onClose();
-    } catch (err) {
-      console.error(err);
-    }
+    } catch (err) { console.error(err); }
   };
 
   const sendMessage = () => {
@@ -411,14 +282,57 @@ export default function MyCaseReportModal({
     setChatText("");
   };
 
+  // ── Approve an adoption application ──
+  const handleApprove = async (appId) => {
+    if (!window.confirm("Approve this adoption application?")) return;
+    setActionLoading(appId);
+    try {
+      const res = await fetch(`${API_URL}/api/adoption/${appId}/approve`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.message || "Failed to approve");
+      // Refresh the list
+      setAdoptionApplications((prev) =>
+        prev.map((a) => (a._id === appId ? { ...a, status: "Approved" } : a))
+      );
+    } catch (err) {
+      console.error(err);
+      alert("Something went wrong");
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  // ── Reject an adoption application ──
+  const handleReject = async (appId) => {
+    if (!window.confirm("Reject this adoption application?")) return;
+    setActionLoading(appId);
+    try {
+      const res = await fetch(`${API_URL}/api/adoption/${appId}/reject`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.message || "Failed to reject");
+      setAdoptionApplications((prev) =>
+        prev.map((a) => (a._id === appId ? { ...a, status: "Rejected" } : a))
+      );
+    } catch (err) {
+      console.error(err);
+      alert("Something went wrong");
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
   if (!report) return null;
 
   const statusBadgeColor = {
-    Pending: "bg-amber-100 text-amber-700",
-    Approved: "bg-green-100 text-green-700",
-    Rejected: "bg-red-100 text-red-600",
-    "Awaiting Completion": "bg-blue-100 text-blue-700",
-    Completed: "bg-emerald-100 text-emerald-700",
+    Pending:  "bg-yellow-100 text-yellow-700",
+    Approved: "bg-green-100  text-green-700",
+    Rejected: "bg-red-100    text-red-600",
   };
 
   return (
@@ -428,35 +342,20 @@ export default function MyCaseReportModal({
           <button
             onClick={onClose}
             className="absolute top-4 right-4 bg-white rounded-full p-2 shadow z-50"
-          >
-            ✕
-          </button>
+          >✕</button>
 
           <div className="p-5 border-b sticky top-0 bg-white z-40">
-            <h2 className="text-2xl font-semibold text-gray-800">
-              Case Details
-            </h2>
+            <h2 className="text-2xl font-semibold text-gray-800">Case Details</h2>
           </div>
 
           <div className="p-5 space-y-6">
             {/* Basic info */}
             <div className="bg-gray-50 border rounded-xl p-4 space-y-2 text-sm">
-              <p>
-                <strong>Animal Type:</strong> {report.animalType}
-              </p>
-              <p>
-                <strong>Location:</strong> {report.location?.address}
-              </p>
-              <p>
-                <strong>Description:</strong> {report.description}
-              </p>
-              <p>
-                <strong>Status:</strong> {report.status}
-              </p>
-              <p>
-                <strong>Lead Volunteer:</strong>{" "}
-                {report.leadVolunteer?.name || "Not Assigned"}
-              </p>
+              <p><strong>Animal Type:</strong> {report.animalType}</p>
+              <p><strong>Location:</strong> {report.location?.address}</p>
+              <p><strong>Description:</strong> {report.description}</p>
+              <p><strong>Status:</strong> {report.status}</p>
+              <p><strong>Lead Volunteer:</strong> {report.leadVolunteer?.name || "Not Assigned"}</p>
             </div>
 
             {/* Updates */}
@@ -465,12 +364,7 @@ export default function MyCaseReportModal({
               <div className="bg-gray-50 border rounded-xl p-3 max-h-40 overflow-y-auto text-sm">
                 {report.updates?.length > 0 ? (
                   report.updates.map((u, idx) => (
-                    <p
-                      key={u._id || idx}
-                      className="py-1 border-b text-gray-700"
-                    >
-                      • {u.message || u}
-                    </p>
+                    <p key={u._id || idx} className="py-1 border-b text-gray-700">• {u.message || u}</p>
                   ))
                 ) : (
                   <p className="text-gray-400">No updates yet.</p>
@@ -518,9 +412,7 @@ export default function MyCaseReportModal({
             )}
             {showCompletionOptions && (
               <div>
-                <label className="text-gray-700 font-semibold text-lg">
-                  Final Outcome:
-                </label>
+                <label className="text-gray-700 font-semibold text-lg">Final Outcome:</label>
                 <select
                   className="w-full border p-3 rounded-xl mt-2 bg-gray-50"
                   value={finalOutcome}
@@ -540,11 +432,11 @@ export default function MyCaseReportModal({
               </div>
             )}
 
-            {/* Adoption Applicants Chat (with volunteer-confirm per applicant) */}
+            {/* ── Adoption Applicants Section ── */}
             {report.finalOutcome === "Put for Adoption" && (
               <div>
                 <h3 className="text-lg font-semibold mb-2 flex items-center gap-2">
-                  💬 Chat with Applicants
+                  🐾 Adoption Applicants
                 </h3>
                 {loadingApps ? (
                   <p className="text-gray-400 text-sm">Loading applicants…</p>
@@ -557,33 +449,64 @@ export default function MyCaseReportModal({
                     {adoptionApplications.map((app) => (
                       <div
                         key={app._id}
-                        className={`flex items-center justify-between rounded-xl px-4 py-3 border
-                        ${
-                          app.status === "Completed"
-                            ? "bg-emerald-50 border-emerald-200"
-                            : app.status === "Awaiting Completion"
-                              ? "bg-blue-50 border-blue-200"
-                              : "bg-orange-50 border-orange-200"
-                        }`}
+                        className={`rounded-xl px-4 py-3 border
+                          ${app.status === "Approved"
+                            ? "bg-green-50 border-green-200"
+                            : app.status === "Rejected"
+                            ? "bg-red-50 border-red-200"
+                            : "bg-orange-50 border-orange-200"}`}
                       >
-                        <div>
-                          <p className="font-semibold text-sm text-gray-800">
-                            {app.fullName}
-                          </p>
-                          <p className="text-xs text-gray-500">{app.phone}</p>
-                          <span
-                            className={`inline-block mt-1 text-[11px] font-semibold px-2 py-0.5 rounded-full
-                            ${statusBadgeColor[app.status] || "bg-gray-100 text-gray-600"}`}
-                          >
-                            {app.status}
-                          </span>
+                        {/* Applicant info row */}
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <div>
+                            <p className="font-semibold text-sm text-gray-800">{app.fullName}</p>
+                            <p className="text-xs text-gray-500">{app.phone}</p>
+                            <span className={`inline-block mt-1 text-[11px] font-semibold px-2 py-0.5 rounded-full
+                              ${statusBadgeColor[app.status] || "bg-gray-100 text-gray-600"}`}>
+                              {app.status}
+                            </span>
+                          </div>
+
+                          {/* Action buttons */}
+                          <div className="flex gap-2 flex-wrap">
+                            {/* Chat button — always visible */}
+                            <button
+                              onClick={() => setSelectedApplication(app)}
+                              className="bg-orange-600 text-white px-3 py-1.5 rounded-xl text-xs font-semibold hover:bg-orange-700 transition"
+                            >
+                              💬 Chat
+                            </button>
+
+                            {/* Approve — show only if not yet approved */}
+                            {app.status !== "Approved" && app.status !== "Rejected" && (
+                              <button
+                                onClick={() => handleApprove(app._id)}
+                                disabled={actionLoading === app._id}
+                                className="bg-green-600 text-white px-3 py-1.5 rounded-xl text-xs font-semibold hover:bg-green-700 transition disabled:opacity-50"
+                              >
+                                {actionLoading === app._id ? "…" : "✓ Approve"}
+                              </button>
+                            )}
+
+                            {/* Reject — show only if not yet rejected */}
+                            {app.status !== "Rejected" && (
+                              <button
+                                onClick={() => handleReject(app._id)}
+                                disabled={actionLoading === app._id}
+                                className="bg-red-500 text-white px-3 py-1.5 rounded-xl text-xs font-semibold hover:bg-red-600 transition disabled:opacity-50"
+                              >
+                                {actionLoading === app._id ? "…" : "✕ Reject"}
+                              </button>
+                            )}
+
+                            {/* Show approved badge if already approved */}
+                            {app.status === "Approved" && (
+                              <span className="bg-green-100 text-green-700 px-3 py-1.5 rounded-xl text-xs font-semibold border border-green-300">
+                                ✓ Approved
+                              </span>
+                            )}
+                          </div>
                         </div>
-                        <button
-                          onClick={() => setSelectedApplication(app)}
-                          className="bg-orange-600 text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-orange-700 transition"
-                        >
-                          💬 Chat
-                        </button>
                       </div>
                     ))}
                   </div>
@@ -608,30 +531,15 @@ export default function MyCaseReportModal({
                       <h3 className="font-semibold text-lg mb-2">Case Chat</h3>
                       <div className="flex-1 overflow-y-auto mb-2 px-2">
                         {messages.map((m, i) => {
-                          const senderId =
-                            typeof m.sender === "object"
-                              ? m.sender._id
-                              : m.sender;
+                          const senderId = typeof m.sender === "object" ? m.sender._id : m.sender;
                           const isYou = senderId === user.id;
                           return (
-                            <div
-                              key={i}
-                              className={`flex mb-2 ${isYou ? "justify-end" : "justify-start"}`}
-                            >
-                              <div
-                                className={`px-3 py-2 rounded-xl max-w-[70%] ${isYou ? "bg-orange-600 text-white" : "bg-gray-200 text-gray-800"}`}
-                              >
-                                {!isYou && (
-                                  <p className="font-semibold text-sm mb-1">
-                                    {m.senderName}
-                                  </p>
-                                )}
+                            <div key={i} className={`flex mb-2 ${isYou ? "justify-end" : "justify-start"}`}>
+                              <div className={`px-3 py-2 rounded-xl max-w-[70%] ${isYou ? "bg-orange-600 text-white" : "bg-gray-200 text-gray-800"}`}>
+                                {!isYou && <p className="font-semibold text-sm mb-1">{m.senderName}</p>}
                                 <p className="text-sm">{m.text}</p>
                                 <p className="text-xs text-gray-500 mt-1 text-right">
-                                  {new Date(m.timestamp).toLocaleTimeString(
-                                    [],
-                                    { hour: "2-digit", minute: "2-digit" },
-                                  )}
+                                  {new Date(m.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                                 </p>
                               </div>
                             </div>
@@ -645,21 +553,11 @@ export default function MyCaseReportModal({
                           onChange={(e) => setChatText(e.target.value)}
                           className="border p-2 flex-1 rounded"
                           placeholder="Type a message…"
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") sendMessage();
-                          }}
+                          onKeyDown={(e) => { if (e.key === "Enter") sendMessage(); }}
                         />
-                        <button
-                          onClick={sendMessage}
-                          className="bg-orange-600 text-white px-4 rounded"
-                        >
-                          Send
-                        </button>
+                        <button onClick={sendMessage} className="bg-orange-600 text-white px-4 rounded">Send</button>
                       </div>
-                      <button
-                        onClick={() => setShowChat(false)}
-                        className="mt-2 text-sm text-gray-500"
-                      >
+                      <button onClick={() => setShowChat(false)} className="mt-2 text-sm text-gray-500">
                         Close Chat
                       </button>
                     </div>

@@ -7,7 +7,8 @@ const {
   updateApplication,
   getMyApplications,
   getApplicationsForReport,
-  volunteerConfirm,
+  approveApplication,
+  rejectApplication,
   adopterConfirm,
 } = require("../controllers/adoptionController");
 
@@ -17,8 +18,11 @@ router.get("/check/:reportId", auth, checkApplication);
 router.put("/update/:reportId", auth, updateApplication);
 router.get("/for-report/:reportId", auth, getApplicationsForReport);
 
-// Dual confirmation
-router.patch("/:id/volunteer-confirm", auth, volunteerConfirm);
+// Volunteer actions
+router.patch("/:id/approve", auth, approveApplication);
+router.patch("/:id/reject",  auth, rejectApplication);
+
+// Adopter confirmation
 router.patch("/:id/adopter-confirm", auth, adopterConfirm);
 
 module.exports = router;

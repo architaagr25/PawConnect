@@ -5,8 +5,7 @@ const Report = require("../models/ReportModel");
 // POST /api/adoption/apply/:reportId
 const submitApplication = async (req, res) => {
   try {
-    const { fullName, phone, address, reason, experience, spaceDescription } =
-      req.body;
+    const { fullName, phone, address, reason, experience, spaceDescription } = req.body;
     const { reportId } = req.params;
 
     const existing = await AdoptionApplication.findOne({
@@ -14,9 +13,7 @@ const submitApplication = async (req, res) => {
       adopterId: req.user.id,
     });
     if (existing)
-      return res
-        .status(400)
-        .json({ message: "You have already applied for this animal." });
+      return res.status(400).json({ message: "You have already applied for this animal." });
 
     const application = new AdoptionApplication({
       reportId,
@@ -53,8 +50,7 @@ const checkApplication = async (req, res) => {
 // PUT /api/adoption/update/:reportId
 const updateApplication = async (req, res) => {
   try {
-    const { fullName, phone, address, reason, experience, spaceDescription } =
-      req.body;
+    const { fullName, phone, address, reason, experience, spaceDescription } = req.body;
     const application = await AdoptionApplication.findOneAndUpdate(
       { reportId: req.params.reportId, adopterId: req.user.id },
       { fullName, phone, address, reason, experience, spaceDescription },
@@ -85,7 +81,7 @@ const getMyApplications = async (req, res) => {
   }
 };
 
-// GET /api/adoption/for-report/:reportId  (volunteer sees all applicants for their case)
+// GET /api/adoption/for-report/:reportId  (volunteer sees all applicants)
 const getApplicationsForReport = async (req, res) => {
   try {
     const applications = await AdoptionApplication.find({
@@ -99,44 +95,55 @@ const getApplicationsForReport = async (req, res) => {
   }
 };
 
-// PATCH /api/adoption/:id/volunteer-confirm
-// Volunteer confirms they handed over the animal
-const volunteerConfirm = async (req, res) => {
+// PATCH /api/adoption/:id/approve
+// Volunteer approves an application
+const approveApplication = async (req, res) => {
   try {
-    const application = await AdoptionApplication.findById(
-      req.params.id,
-    ).populate("reportId");
+    const application = await AdoptionApplication.findById(req.params.id).populate("reportId");
     if (!application)
       return res.status(404).json({ message: "Application not found" });
 
-    // Check the requester is the lead volunteer for this report
+    // Only lead volunteer of that report can approve
     const leadVolunteerId = application.reportId?.leadVolunteer?.toString();
     if (leadVolunteerId !== req.user.id) {
-      return res
-        .status(403)
-        .json({ message: "Only the lead volunteer can confirm handover" });
+      return res.status(403).json({ message: "Only the lead volunteer can approve applications" });
     }
 
-    if (application.volunteerConfirmed) {
-      return res.status(400).json({ message: "Handover already confirmed" });
-    }
-
-    application.volunteerConfirmed = true;
-    application.status = "Awaiting Completion"; // awaiting adopter confirmation
+    application.status = "Approved";
     await application.save();
 
-    res.json({
-      message: "Handover confirmed. Waiting for adopter to confirm receipt.",
-      application,
-    });
+    res.json({ message: "Application approved", application });
   } catch (err) {
-    console.error("volunteerConfirm error:", err);
+    console.error("approveApplication error:", err);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+// PATCH /api/adoption/:id/reject
+// Volunteer rejects an application
+const rejectApplication = async (req, res) => {
+  try {
+    const application = await AdoptionApplication.findById(req.params.id).populate("reportId");
+    if (!application)
+      return res.status(404).json({ message: "Application not found" });
+
+    const leadVolunteerId = application.reportId?.leadVolunteer?.toString();
+    if (leadVolunteerId !== req.user.id) {
+      return res.status(403).json({ message: "Only the lead volunteer can reject applications" });
+    }
+
+    application.status = "Rejected";
+    await application.save();
+
+    res.json({ message: "Application rejected", application });
+  } catch (err) {
+    console.error("rejectApplication error:", err);
     res.status(500).json({ message: "Server error" });
   }
 };
 
 // PATCH /api/adoption/:id/adopter-confirm
-// Adopter confirms they received the animal → marks adoption as Completed
+// Adopter confirms receipt after volunteer approval → marks adoption complete
 const adopterConfirm = async (req, res) => {
   try {
     const application = await AdoptionApplication.findById(req.params.id);
@@ -144,27 +151,22 @@ const adopterConfirm = async (req, res) => {
       return res.status(404).json({ message: "Application not found" });
 
     if (application.adopterId.toString() !== req.user.id) {
-      return res
-        .status(403)
-        .json({ message: "Only the adopter can confirm receipt" });
+      return res.status(403).json({ message: "Only the adopter can confirm" });
+    }
+
+    if (application.status !== "Approved") {
+      return res.status(400).json({ message: "Application must be approved first" });
     }
 
     if (application.adopterConfirmed) {
       return res.status(400).json({ message: "Already confirmed" });
     }
 
-    if (!application.volunteerConfirmed) {
-      return res
-        .status(400)
-        .json({ message: "Volunteer must confirm handover first" });
-    }
-
     application.adopterConfirmed = true;
-    application.status = "Completed";
     application.completedAt = new Date();
     await application.save();
 
-    res.json({ message: "Adoption completed successfully! 🎉", application });
+    res.json({ message: "Adoption confirmed! 🎉", application });
   } catch (err) {
     console.error("adopterConfirm error:", err);
     res.status(500).json({ message: "Server error" });
@@ -177,6 +179,7 @@ module.exports = {
   updateApplication,
   getMyApplications,
   getApplicationsForReport,
-  volunteerConfirm,
+  approveApplication,
+  rejectApplication,
   adopterConfirm,
 };

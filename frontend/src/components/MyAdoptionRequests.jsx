@@ -6,29 +6,23 @@ import ReportDetailsModal from "./ReportDetailsModal";
 import AdoptionChatModal from "./AdoptionChatModal";
 
 const STATUS_STYLE = {
-  Pending: { bg: "bg-amber-100", text: "text-amber-700", icon: "⏳" },
-  Approved: { bg: "bg-green-100", text: "text-green-700", icon: "✅" },
-  Rejected: { bg: "bg-red-100", text: "text-red-600", icon: "❌" },
-  "Awaiting Completion": {
-    bg: "bg-blue-100",
-    text: "text-blue-700",
-    icon: "🤝",
-  },
-  Completed: { bg: "bg-emerald-100", text: "text-emerald-700", icon: "🎉" },
+  Pending:  { bg: "bg-amber-100",   text: "text-amber-700",   icon: "⏳" },
+  Approved: { bg: "bg-green-100",   text: "text-green-700",   icon: "✅" },
+  Rejected: { bg: "bg-red-100",     text: "text-red-600",     icon: "❌" },
 };
 
 const MyAdoptionRequests = () => {
-  const [requests, setRequests] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [requests,   setRequests]   = useState([]);
+  const [loading,    setLoading]    = useState(true);
   const [confirming, setConfirming] = useState(null); // id being confirmed
 
   // Modals
-  const [showAppModal, setShowAppModal] = useState(false);
+  const [showAppModal,           setShowAppModal]           = useState(false);
   const [selectedReportIdForApp, setSelectedReportIdForApp] = useState(null);
-  const [showMinimalModal, setShowMinimalModal] = useState(false);
-  const [minimalReport, setMinimalReport] = useState(null);
-  const [showChatModal, setShowChatModal] = useState(false);
-  const [chatApplication, setChatApplication] = useState(null);
+  const [showMinimalModal,       setShowMinimalModal]       = useState(false);
+  const [minimalReport,          setMinimalReport]          = useState(null);
+  const [showChatModal,          setShowChatModal]          = useState(false);
+  const [chatApplication,        setChatApplication]        = useState(null);
 
   const token = localStorage.getItem("token");
 
@@ -45,27 +39,18 @@ const MyAdoptionRequests = () => {
     }
   };
 
-  useEffect(() => {
-    loadRequests();
-  }, []);
+  useEffect(() => { loadRequests(); }, []);
 
-  // Adopter confirms receipt → marks completion
+  // Adopter confirms receipt after volunteer approval
   const handleAdopterConfirm = async (appId) => {
-    if (
-      !window.confirm(
-        "Confirm that you have received the animal? This will mark the adoption as complete.",
-      )
-    )
+    if (!window.confirm("Confirm that you have received the animal? This will mark the adoption as complete."))
       return;
     setConfirming(appId);
     try {
-      const res = await fetch(
-        `http://localhost:5000/api/adoption/${appId}/adopter-confirm`,
-        {
-          method: "PATCH",
-          headers: { Authorization: `Bearer ${token}` },
-        },
-      );
+      const res = await fetch(`http://localhost:5000/api/adoption/${appId}/adopter-confirm`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${token}` },
+      });
       if (res.ok) {
         await loadRequests();
       } else {
@@ -83,9 +68,7 @@ const MyAdoptionRequests = () => {
   if (loading) {
     return (
       <div className="p-8 flex items-center justify-center">
-        <div className="animate-pulse text-gray-400">
-          Loading your applications…
-        </div>
+        <div className="animate-pulse text-gray-400">Loading your applications…</div>
       </div>
     );
   }
@@ -93,17 +76,11 @@ const MyAdoptionRequests = () => {
   if (requests.length === 0) {
     return (
       <div className="max-w-7xl mx-auto px-4 sm:px-8 py-10">
-        <h2 className="text-2xl font-bold text-gray-800 mb-2">
-          My Adoption Requests
-        </h2>
+        <h2 className="text-2xl font-bold text-gray-800 mb-2">My Adoption Requests</h2>
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-12 text-center">
           <p className="text-4xl mb-3">📋</p>
-          <p className="font-semibold text-gray-600">
-            No adoption requests yet
-          </p>
-          <p className="text-sm text-gray-400 mt-1">
-            Browse animals above and apply to adopt one!
-          </p>
+          <p className="font-semibold text-gray-600">No adoption requests yet</p>
+          <p className="text-sm text-gray-400 mt-1">Browse animals above and apply to adopt one!</p>
         </div>
       </div>
     );
@@ -111,32 +88,31 @@ const MyAdoptionRequests = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-8 py-10">
-      <h2 className="text-2xl font-bold text-gray-800 mb-1">
-        My Adoption Requests
-      </h2>
-      <p className="text-gray-500 text-sm mb-6">
-        Track the progress of your adoption applications
-      </p>
+      <h2 className="text-2xl font-bold text-gray-800 mb-1">My Adoption Requests</h2>
+      <p className="text-gray-500 text-sm mb-6">Track the progress of your adoption applications</p>
 
       <div className="grid gap-4">
         {requests.map((app) => {
-          const report = app.reportId;
+          const report       = app.reportId;
           const hasVolunteer = !!report?.leadVolunteer;
-          const st = STATUS_STYLE[app.status] || STATUS_STYLE.Pending;
-          const isAwaiting = app.status === "Awaiting Completion";
-          const isCompleted = app.status === "Completed";
+          const st           = STATUS_STYLE[app.status] || STATUS_STYLE.Pending;
+
+          // Approved by volunteer but adopter hasn't confirmed yet
+          const awaitingAdopterConfirm = app.status === "Approved" && !app.adopterConfirmed;
+          // Fully completed
+          const isCompleted = app.status === "Approved" && app.adopterConfirmed;
 
           return (
             <div
               key={app._id}
               className={`bg-white rounded-2xl border shadow-sm overflow-hidden transition-all
-                ${
-                  isAwaiting
-                    ? "border-blue-300 ring-2 ring-blue-100"
+                ${awaitingAdopterConfirm
+                    ? "border-green-300 ring-2 ring-green-100"
                     : isCompleted
-                      ? "border-emerald-300"
-                      : "border-gray-100"
-                }`}
+                    ? "border-emerald-300"
+                    : app.status === "Rejected"
+                    ? "border-red-200"
+                    : "border-gray-100"}`}
             >
               <div className="flex flex-col sm:flex-row gap-0">
                 {/* Image */}
@@ -161,63 +137,62 @@ const MyAdoptionRequests = () => {
                       <p className="text-xs text-gray-400 mt-0.5">
                         Applied:{" "}
                         {new Date(app.createdAt).toLocaleDateString("en-US", {
-                          month: "short",
-                          day: "numeric",
-                          year: "numeric",
+                          month: "short", day: "numeric", year: "numeric",
                         })}
                       </p>
                     </div>
 
-                    <span
-                      className={`flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full ${st.bg} ${st.text}`}
-                    >
+                    <span className={`flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full ${st.bg} ${st.text}`}>
                       {st.icon} {app.status}
+                      {isCompleted && " · Completed 🎉"}
                     </span>
                   </div>
 
-                  {/* Awaiting completion banner */}
-                  {isAwaiting && (
-                    <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-xl flex items-center justify-between gap-3 flex-wrap">
+                  {/* ── Approved banner: adopter needs to confirm ── */}
+                  {awaitingAdopterConfirm && (
+                    <div className="mt-3 p-3 bg-green-50 border border-green-200 rounded-xl flex items-center justify-between gap-3 flex-wrap">
                       <div>
-                        <p className="text-sm font-semibold text-blue-800">
-                          🤝 Volunteer has confirmed handover!
+                        <p className="text-sm font-semibold text-green-800">
+                          🎉 Your application has been approved by the volunteer!
                         </p>
-                        <p className="text-xs text-blue-600 mt-0.5">
-                          Please confirm that you have received the animal to
-                          complete the adoption.
+                        <p className="text-xs text-green-600 mt-0.5">
+                          Please confirm that you have received the animal to complete the adoption.
                         </p>
                       </div>
                       <button
                         onClick={() => handleAdopterConfirm(app._id)}
                         disabled={confirming === app._id}
-                        className="bg-blue-600 text-white px-4 py-2 rounded-xl text-sm font-semibold
-                                   hover:bg-blue-700 transition disabled:opacity-60 shrink-0"
+                        className="bg-green-600 text-white px-4 py-2 rounded-xl text-sm font-semibold
+                                   hover:bg-green-700 transition disabled:opacity-60 shrink-0"
                       >
-                        {confirming === app._id
-                          ? "Confirming…"
-                          : "✅ Confirm Receipt"}
+                        {confirming === app._id ? "Confirming…" : "✅ Confirm Receipt"}
                       </button>
                     </div>
                   )}
 
-                  {/* Completed banner */}
+                  {/* ── Completed banner ── */}
                   {isCompleted && (
                     <div className="mt-3 p-3 bg-emerald-50 border border-emerald-200 rounded-xl">
-                      <p className="text-sm font-semibold text-emerald-800">
-                        🎉 Adoption Complete!
-                      </p>
+                      <p className="text-sm font-semibold text-emerald-800">🎉 Adoption Complete!</p>
                       <p className="text-xs text-emerald-600 mt-0.5">
                         Completed on{" "}
                         {app.completedAt
-                          ? new Date(app.completedAt).toLocaleDateString(
-                              "en-US",
-                              {
-                                month: "short",
-                                day: "numeric",
-                                year: "numeric",
-                              },
-                            )
+                          ? new Date(app.completedAt).toLocaleDateString("en-US", {
+                              month: "short", day: "numeric", year: "numeric",
+                            })
                           : "—"}
+                      </p>
+                    </div>
+                  )}
+
+                  {/* ── Rejected banner ── */}
+                  {app.status === "Rejected" && (
+                    <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded-xl">
+                      <p className="text-sm font-semibold text-red-700">
+                        ❌ Your application was not approved this time.
+                      </p>
+                      <p className="text-xs text-red-500 mt-0.5">
+                        Feel free to browse other animals available for adoption.
                       </p>
                     </div>
                   )}
@@ -247,10 +222,7 @@ const MyAdoptionRequests = () => {
                         className="px-3 py-1.5 bg-[#A14100] text-white rounded-lg text-xs font-semibold
                                    hover:bg-[#8f3900] transition"
                         onClick={() => {
-                          setChatApplication({
-                            _id: app._id,
-                            animalType: report?.animalType,
-                          });
+                          setChatApplication({ _id: app._id, animalType: report?.animalType });
                           setShowChatModal(true);
                         }}
                       >
@@ -282,40 +254,22 @@ const MyAdoptionRequests = () => {
             <button
               className="absolute top-3 right-3 text-gray-600 font-bold text-xl"
               onClick={() => setShowMinimalModal(false)}
-            >
-              ✕
-            </button>
+            >✕</button>
             <img
               src={minimalReport.imageUrl || ""}
               alt={minimalReport.animalType}
               className="w-full h-60 object-cover rounded-lg mb-4"
             />
             <div className="space-y-2 text-sm text-gray-700">
-              <p>
-                <strong>Animal:</strong> {minimalReport.animalType || "N/A"}
-              </p>
-              <p>
-                <strong>Location:</strong>{" "}
-                {minimalReport.location?.address || "N/A"}
-              </p>
-              <p>
-                <strong>Lead Volunteer:</strong>{" "}
-                {minimalReport.leadVolunteer?.name || "Not Assigned Yet"}
-              </p>
-              <p>
-                <strong>Initial Condition:</strong>{" "}
-                {minimalReport.description || "N/A"}
-              </p>
+              <p><strong>Animal:</strong> {minimalReport.animalType || "N/A"}</p>
+              <p><strong>Location:</strong> {minimalReport.location?.address || "N/A"}</p>
+              <p><strong>Lead Volunteer:</strong> {minimalReport.leadVolunteer?.name || "Not Assigned Yet"}</p>
+              <p><strong>Initial Condition:</strong> {minimalReport.description || "N/A"}</p>
               {minimalReport.treatmentDetails && (
-                <p>
-                  <strong>Treatment Summary:</strong>{" "}
-                  {minimalReport.treatmentDetails}
-                </p>
+                <p><strong>Treatment Summary:</strong> {minimalReport.treatmentDetails}</p>
               )}
               {minimalReport.finalOutcome && (
-                <p>
-                  <strong>Final Outcome:</strong> {minimalReport.finalOutcome}
-                </p>
+                <p><strong>Final Outcome:</strong> {minimalReport.finalOutcome}</p>
               )}
             </div>
           </div>
