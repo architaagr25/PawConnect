@@ -1,8 +1,8 @@
 // frontend/src/pages/VolunteerDashboard.jsx
 // Changes from original:
-//  - Replaced sticky <header> with <DashboardNav> (fix #9: logout always visible)
-//  - Replaced all alert() with toast (fix #12)
-//  - onSuccess prop wired through to VolunteerReportDetailsModal
+//  - Added location-based sorting for available cases (nearest first)
+//  - Added LocationFilter component in the available tab
+//  - Distance badge shown on each available case card
 
 import React, { useEffect, useState, useRef, useCallback } from "react";
 import VolunteerReportDetailsModal from "../components/VolunteerReportDetailsModal";
@@ -12,6 +12,7 @@ import HamburgerMenu from "../components/HamburgerMenu";
 import DashboardNav from "../components/DashboardNav";
 import DashboardFooter from "../components/DashboardFooter";
 import AdoptionChatModal from "../components/AdoptionChatModal";
+import LocationFilter from "../components/LocationFilter";
 import { useToast } from "../components/Toast";
 
 const STATUS_COLOR = {
@@ -26,13 +27,26 @@ const TABS = [
   { key: "completed", label: "Completed", icon: "✅" },
 ];
 
-// ─── Notification Panel (unchanged from original) ────────────────
-function NotificationPanel({
-  notifications,
-  onClose,
-  onOpenChat,
-  onMarkAllRead,
-}) {
+// ── Haversine distance in km ──────────────────────────────────────
+function haversineKm(lat1, lng1, lat2, lng2) {
+  const R = 6371;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLng = ((lng2 - lng1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos((lat1 * Math.PI) / 180) *
+      Math.cos((lat2 * Math.PI) / 180) *
+      Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function formatDist(km) {
+  if (km < 1) return `${Math.round(km * 1000)} m`;
+  return `${km.toFixed(1)} km`;
+}
+
+// ─── Notification Panel ──────────────────────────────────────────
+function NotificationPanel({ notifications, onClose, onOpenChat, onMarkAllRead }) {
   const unread = notifications.filter((n) => !n.read);
   return (
     <div className="fixed inset-0 z-[80]" onClick={onClose}>
@@ -76,10 +90,7 @@ function NotificationPanel({
             notifications.map((n, i) => (
               <button
                 key={i}
-                onClick={() => {
-                  onOpenChat(n);
-                  onClose();
-                }}
+                onClick={() => { onOpenChat(n); onClose(); }}
                 className={`w-full flex items-start gap-3 px-4 py-3 border-b border-gray-50
                             hover:bg-orange-50 text-left transition-colors
                             ${!n.read ? "bg-orange-50/60" : ""}`}
@@ -92,18 +103,12 @@ function NotificationPanel({
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-1">
-                    <p
-                      className={`text-sm truncate ${!n.read ? "font-bold text-gray-800" : "font-semibold text-gray-700"}`}
-                    >
+                    <p className={`text-sm truncate ${!n.read ? "font-bold text-gray-800" : "font-semibold text-gray-700"}`}>
                       {n.senderName}
                     </p>
-                    {!n.read && (
-                      <span className="w-2 h-2 rounded-full bg-orange-500 shrink-0" />
-                    )}
+                    {!n.read && <span className="w-2 h-2 rounded-full bg-orange-500 shrink-0" />}
                   </div>
-                  <p className="text-xs text-gray-500 truncate mt-0.5">
-                    {n.lastMessage}
-                  </p>
+                  <p className="text-xs text-gray-500 truncate mt-0.5">{n.lastMessage}</p>
                   <p className="text-[10px] text-gray-400 mt-1">
                     {n.animalType} · {n.time}
                   </p>
@@ -126,10 +131,13 @@ export default function VolunteerDashboard() {
   const [selected, setSelected] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
 
+  // Location filter state
+  const [volunteerLocation, setVolunteerLocation] = useState(null);
+
   const [notifications, setNotifications] = useState([]);
   const [showNotifPanel, setShowNotifPanel] = useState(false);
   const [readNotifIds, setReadNotifIds] = useState(
-    () => new Set(JSON.parse(localStorage.getItem("vol_read_notifs") || "[]")),
+    () => new Set(JSON.parse(localStorage.getItem("vol_read_notifs") || "[]"))
   );
   const [notifChatApp, setNotifChatApp] = useState(null);
 
@@ -162,12 +170,9 @@ export default function VolunteerDashboard() {
 
   const fetchAdoptionNotifications = useCallback(async () => {
     try {
-      const res = await fetch(
-        "http://localhost:5000/api/chat/my-adoption-chats",
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        },
-      );
+      const res = await fetch("http://localhost:5000/api/chat/my-adoption-chats", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
       if (!res.ok) return;
       const chats = await res.json();
       const notifs = chats
@@ -177,14 +182,13 @@ export default function VolunteerDashboard() {
           const app = chat.adoptionApplication;
           const chatKey = `${chat._id}_${lastMsg.timestamp}`;
           const adopterParticipant = chat.participants?.find(
-            (p) => (p._id || p).toString() !== user.id,
+            (p) => (p._id || p).toString() !== user.id
           );
           return {
             chatId: chat._id,
             appId: app?._id,
             animalType: app?.reportId?.animalType || "animal",
-            senderName:
-              adopterParticipant?.name || lastMsg.senderName || "Adopter",
+            senderName: adopterParticipant?.name || lastMsg.senderName || "Adopter",
             lastMessage: lastMsg.text || "",
             time: new Date(lastMsg.timestamp).toLocaleTimeString([], {
               hour: "2-digit",
@@ -233,32 +237,56 @@ export default function VolunteerDashboard() {
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
+  // ── Available reports (filter) ────────────────────────────────
   const availableReports = allReports.filter((r) => {
     if (!r || r.status === "Rescued") return false;
-    const leadId =
-      typeof r.leadVolunteer === "object"
-        ? r.leadVolunteer?._id
-        : r.leadVolunteer;
+    const leadId = typeof r.leadVolunteer === "object" ? r.leadVolunteer?._id : r.leadVolunteer;
     if (leadId === user.id) return false;
     const isSupport = r.supportVolunteers?.some((v) => {
       const sid = typeof v === "object" ? v._id : v;
       return sid === user.id;
     });
     if (isSupport) return false;
-    if (r.supportVolunteers?.length >= (r.maxSupportVolunteers || 5))
-      return false;
+    if (r.supportVolunteers?.length >= (r.maxSupportVolunteers || 5)) return false;
     return true;
   });
+
+  // ── Attach distance & sort when location is set ───────────────
+  const availableWithDist = availableReports.map((r) => {
+    if (
+      volunteerLocation &&
+      r.location?.lat != null &&
+      r.location?.lng != null
+    ) {
+      const distKm = haversineKm(
+        volunteerLocation.lat,
+        volunteerLocation.lng,
+        r.location.lat,
+        r.location.lng
+      );
+      return { ...r, _distKm: distKm };
+    }
+    return { ...r, _distKm: null };
+  });
+
+  const sortedAvailableReports = volunteerLocation
+    ? [...availableWithDist].sort((a, b) => {
+        if (a._distKm === null && b._distKm === null) return 0;
+        if (a._distKm === null) return 1;
+        if (b._distKm === null) return -1;
+        return a._distKm - b._distKm;
+      })
+    : availableWithDist;
 
   const assignedCases = myCases.filter((r) => r.status === "Assigned");
   const completedCases = myCases.filter((r) => r.status === "Rescued");
 
   const visibleReports =
     activeTab === "available"
-      ? availableReports
+      ? sortedAvailableReports
       : activeTab === "my"
-        ? assignedCases
-        : completedCases;
+      ? assignedCases
+      : completedCases;
 
   const tabCount = {
     available: availableReports.length,
@@ -267,22 +295,13 @@ export default function VolunteerDashboard() {
   };
 
   const hamburgerLinks = [
-    {
-      label: "Available Cases",
-      icon: "🗺️",
-      onClick: () => setActiveTab("available"),
-    },
+    { label: "Available Cases", icon: "🗺️", onClick: () => setActiveTab("available") },
     { label: "My Cases", icon: "🐾", onClick: () => setActiveTab("my") },
-    {
-      label: "Completed",
-      icon: "✅",
-      onClick: () => setActiveTab("completed"),
-    },
+    { label: "Completed", icon: "✅", onClick: () => setActiveTab("completed") },
   ];
 
   return (
     <div className="min-h-screen bg-[#FDF6F0] flex flex-col">
-      {/* ── Nav (fix #9) ── */}
       <DashboardNav
         role="Volunteer"
         userName={user.name}
@@ -326,29 +345,11 @@ export default function VolunteerDashboard() {
       <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 -mt-5">
         <div className="grid grid-cols-3 gap-3">
           {[
-            {
-              label: "Available",
-              value: availableReports.length,
-              icon: "🗺️",
-              color: "bg-orange-50 border-orange-200 text-orange-700",
-            },
-            {
-              label: "My Cases",
-              value: assignedCases.length,
-              icon: "🐾",
-              color: "bg-blue-50   border-blue-200   text-blue-700",
-            },
-            {
-              label: "Completed",
-              value: completedCases.length,
-              icon: "✅",
-              color: "bg-green-50  border-green-200  text-green-700",
-            },
+            { label: "Available", value: availableReports.length, icon: "🗺️", color: "bg-orange-50 border-orange-200 text-orange-700" },
+            { label: "My Cases", value: assignedCases.length, icon: "🐾", color: "bg-blue-50 border-blue-200 text-blue-700" },
+            { label: "Completed", value: completedCases.length, icon: "✅", color: "bg-green-50 border-green-200 text-green-700" },
           ].map((s, i) => (
-            <div
-              key={i}
-              className={`rounded-2xl border p-3 sm:p-4 text-center ${s.color} shadow-sm`}
-            >
+            <div key={i} className={`rounded-2xl border p-3 sm:p-4 text-center ${s.color} shadow-sm`}>
               <p className="text-xl mb-0.5">{s.icon}</p>
               <p className="text-2xl font-bold">{s.value}</p>
               <p className="text-[11px] font-medium opacity-80">{s.label}</p>
@@ -359,18 +360,18 @@ export default function VolunteerDashboard() {
 
       {/* Main */}
       <main className="max-w-7xl mx-auto w-full px-4 sm:px-6 py-6 flex-1">
-        <div className="flex gap-2 mb-6 overflow-x-auto pb-1">
+
+        {/* Tab bar + location filter */}
+        <div className="flex flex-wrap gap-2 mb-4 items-center">
           {TABS.map((t) => (
             <button
               key={t.key}
               onClick={() => setActiveTab(t.key)}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold
                           whitespace-nowrap transition shrink-0
-                ${
-                  activeTab === t.key
-                    ? "bg-[#A14100] text-white shadow-sm"
-                    : "bg-white text-gray-600 border border-gray-200 hover:bg-orange-50"
-                }`}
+                ${activeTab === t.key
+                  ? "bg-[#A14100] text-white shadow-sm"
+                  : "bg-white text-gray-600 border border-gray-200 hover:bg-orange-50"}`}
             >
               {t.icon} {t.label}
               {tabCount[t.key] > 0 && (
@@ -383,30 +384,50 @@ export default function VolunteerDashboard() {
               )}
             </button>
           ))}
+
+          {/* Location filter — only shown on available tab */}
+          {activeTab === "available" && (
+            <div className="ml-auto">
+              <LocationFilter
+                onLocationChange={(loc) => setVolunteerLocation(loc)}
+                onClear={() => setVolunteerLocation(null)}
+              />
+            </div>
+          )}
         </div>
+
+        {/* Location active banner */}
+        {activeTab === "available" && volunteerLocation && (
+          <div className="mb-4 flex items-center gap-2.5 px-4 py-2.5 bg-orange-50
+                          border border-orange-200 rounded-xl text-sm text-orange-700">
+            <span className="text-base">📍</span>
+            <span>
+              Showing cases sorted <strong>nearest first</strong> from{" "}
+              <span className="font-semibold">
+                {volunteerLocation.address.split(",").slice(0, 2).join(", ")}
+              </span>
+            </span>
+          </div>
+        )}
 
         {visibleReports.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-center">
             <div className="text-5xl mb-4">
-              {activeTab === "available"
-                ? "🔍"
-                : activeTab === "my"
-                  ? "🐾"
-                  : "✅"}
+              {activeTab === "available" ? "🔍" : activeTab === "my" ? "🐾" : "✅"}
             </div>
             <h3 className="text-lg font-bold text-gray-700 mb-1">
               {activeTab === "available"
                 ? "No available cases right now"
                 : activeTab === "my"
-                  ? "You haven't taken any cases yet"
-                  : "No completed cases yet"}
+                ? "You haven't taken any cases yet"
+                : "No completed cases yet"}
             </h3>
             <p className="text-sm text-gray-500">
               {activeTab === "available"
                 ? "Check back soon — new reports come in regularly."
                 : activeTab === "my"
-                  ? "Browse available cases and take lead on a rescue."
-                  : "Your completed rescues will appear here."}
+                ? "Browse available cases and take lead on a rescue."
+                : "Your completed rescues will appear here."}
             </p>
           </div>
         ) : (
@@ -437,14 +458,30 @@ export default function VolunteerDashboard() {
                         {r.finalOutcome}
                       </span>
                     )}
+                    {/* Distance badge */}
+                    {activeTab === "available" && r._distKm !== null && (
+                      <span
+                        className="absolute bottom-3 right-3 text-[11px] font-bold
+                                   px-2 py-0.5 rounded-full bg-white/90 text-orange-700
+                                   border border-orange-200 shadow-sm"
+                      >
+                        📍 {formatDist(r._distKm)}
+                      </span>
+                    )}
                   </div>
                   <div className="p-4">
-                    <p className="font-bold text-gray-800 capitalize">
-                      {r.animalType}
-                    </p>
+                    <p className="font-bold text-gray-800 capitalize">{r.animalType}</p>
                     <p className="text-xs text-gray-500 mt-0.5 truncate">
                       📍 {r.location?.address}
                     </p>
+
+                    {/* Distance line under address */}
+                    {activeTab === "available" && r._distKm !== null && (
+                      <p className="text-xs text-orange-600 font-semibold mt-0.5">
+                        {formatDist(r._distKm)} from your location
+                      </p>
+                    )}
+
                     {activeTab === "my" && (
                       <div className="flex gap-2 mt-3">
                         <button
@@ -464,14 +501,22 @@ export default function VolunteerDashboard() {
                     {activeTab === "completed" && (
                       <div className="flex gap-2 mt-3">
                         <button
-                          onClick={() =>
-                            setSelected({ ...r, openAdoptionChat: false })
-                          }
+                          onClick={() => setSelected({ ...r, openAdoptionChat: false })}
                           className="flex-1 py-2 bg-gray-100 hover:bg-gray-200 rounded-xl text-sm font-medium transition"
                         >
                           View
                         </button>
                       </div>
+                    )}
+                    {activeTab === "available" && (
+                      <button
+                        onClick={() => setSelected(r)}
+                        className="mt-3 w-full py-2 bg-orange-50 hover:bg-orange-100
+                                   text-orange-700 border border-orange-200
+                                   rounded-xl text-sm font-semibold transition"
+                      >
+                        View Details
+                      </button>
                     )}
                   </div>
                 </div>
@@ -492,7 +537,7 @@ export default function VolunteerDashboard() {
               openChatInitially={selected?.openChat}
               onUpdate={(updated) => {
                 setMyCases((prev) =>
-                  prev.map((r) => (r._id === updated._id ? updated : r)),
+                  prev.map((r) => (r._id === updated._id ? updated : r))
                 );
                 setSelected(updated);
               }}
