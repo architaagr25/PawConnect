@@ -1,7 +1,4 @@
 // frontend/src/components/DashboardNav.jsx
-// Drop-in nav for Citizen, Volunteer, and Adopter dashboards.
-// Shows the brand, an optional action button, a bell, the user pill
-// (click → dropdown with Switch Role + Logout), and the hamburger.
 import React, { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { logout } from "../utils/auth";
@@ -23,24 +20,12 @@ const LogoutIcon = () => (
   </svg>
 );
 
-/**
- * Props:
- *   role         – "Citizen" | "Volunteer" | "Adopter"
- *   userName     – string
- *   userAvatar   – string | null
- *   bellCount    – number (0 = hide badge)
- *   onBellClick  – fn
- *   onMenuClick  – fn  (hamburger)
- *   actionLabel  – string | null  (e.g. "+ Report Stray")
- *   onAction     – fn | null
- */
 export default function DashboardNav({
   role,
   userName,
   userAvatar,
   bellCount = 0,
   onBellClick,
-  onMenuClick,
   actionLabel,
   onAction,
 }) {
@@ -48,22 +33,20 @@ export default function DashboardNav({
   const [dropOpen, setDropOpen] = useState(false);
   const dropRef = useRef(null);
 
-  // close dropdown on outside click
   useEffect(() => {
     if (!dropOpen) return;
-    const handler = (e) => {
+    const h = (e) => {
       if (dropRef.current && !dropRef.current.contains(e.target))
         setDropOpen(false);
     };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
+    document.addEventListener("mousedown", h);
+    return () => document.removeEventListener("mousedown", h);
   }, [dropOpen]);
 
   const handleLogout = () => {
     logout();
     navigate("/login");
   };
-
   const initials = (userName || "U")
     .split(" ")
     .map((w) => w[0])
@@ -73,105 +56,50 @@ export default function DashboardNav({
 
   return (
     <header
+      className="sticky top-0 z-50 border-b border-[#FFD09B]/50"
       style={{
-        position: "sticky",
-        top: 0,
-        zIndex: 50,
-        background: "rgba(255,247,209,0.85)",
-        backdropFilter: "blur(14px)",
-        WebkitBackdropFilter: "blur(14px)",
-        borderBottom: "0.5px solid rgba(161,65,0,0.12)",
-        boxShadow: "0 1px 12px rgba(161,65,0,0.06)",
+        background: "rgba(255,247,209,0.93)",
+        backdropFilter: "blur(16px)",
+        WebkitBackdropFilter: "blur(16px)",
       }}
     >
-      <div
-        style={{
-          maxWidth: "1200px",
-          margin: "0 auto",
-          padding: "0 20px",
-          height: "60px",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: "12px",
-        }}
-      >
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
         {/* Brand */}
-        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <span style={{ fontSize: "22px" }}>🐾</span>
+        <div className="flex items-center gap-2.5 shrink-0">
+          <span className="text-xl">🐾</span>
           <div>
-            <div
-              style={{
-                fontFamily: "'Fraunces', serif",
-                fontWeight: 900,
-                fontSize: "16px",
-                color: "#a14100",
-                lineHeight: 1,
-              }}
+            <p
+              className="font-bold text-[#A14100] leading-none text-base"
+              style={{ fontFamily: "'Fraunces', serif" }}
             >
               PawConnect
-            </div>
-            <div
-              style={{
-                fontSize: "10px",
-                color: "#b07050",
-                lineHeight: 1,
-                marginTop: "2px",
-              }}
-            >
+            </p>
+            <p className="text-[10px] text-[#B07050] leading-none mt-0.5">
               {role} Dashboard
-            </div>
+            </p>
           </div>
         </div>
 
-        {/* Right side */}
-        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          {/* Optional action button — hidden on mobile, shown md+ */}
+        {/* Right */}
+        <div className="flex items-center gap-2">
           {actionLabel && onAction && (
             <button
               onClick={onAction}
-              className="hidden sm:flex"
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "6px",
-                background: "linear-gradient(135deg,#a14100,#ea6a00)",
-                color: "#fff",
-                border: "none",
-                borderRadius: "10px",
-                padding: "7px 14px",
-                fontSize: "12px",
-                fontWeight: "600",
-                cursor: "pointer",
-                fontFamily: "inherit",
-                whiteSpace: "nowrap",
-              }}
+              className="hidden sm:flex items-center gap-1.5 text-white text-xs font-semibold px-4 py-2 rounded-xl hover:opacity-90 transition-opacity"
+              style={{ background: "linear-gradient(135deg,#A14100,#EA6A00)" }}
             >
               {actionLabel}
             </button>
           )}
 
-          {/* Bell */}
           {onBellClick && (
             <button
               onClick={onBellClick}
-              style={{
-                position: "relative",
-                background: "rgba(255,255,255,0.7)",
-                border: "0.5px solid rgba(161,65,0,0.15)",
-                borderRadius: "10px",
-                width: "36px",
-                height: "36px",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                cursor: "pointer",
-                color: "#a14100",
-              }}
+              className="relative w-9 h-9 rounded-xl flex items-center justify-center text-[#A14100] border border-[#FFD09B] bg-white/70 hover:bg-white transition-colors"
             >
               <svg
-                width="16"
-                height="16"
+                width="15"
+                height="15"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -183,219 +111,76 @@ export default function DashboardNav({
                 <path d="M13.73 21a2 2 0 0 1-3.46 0" />
               </svg>
               {bellCount > 0 && (
-                <span
-                  style={{
-                    position: "absolute",
-                    top: "-5px",
-                    right: "-5px",
-                    background: "#ea6a00",
-                    color: "#fff",
-                    fontSize: "9px",
-                    fontWeight: "700",
-                    width: "18px",
-                    height: "18px",
-                    borderRadius: "50%",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
+                <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#EA6A00] text-white text-[8px] font-bold rounded-full flex items-center justify-center">
                   {bellCount > 9 ? "9+" : bellCount}
                 </span>
               )}
             </button>
           )}
 
-          {/* Logout button — always visible */}
           <button
             onClick={handleLogout}
-            title="Logout"
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "5px",
-              background: "rgba(255,255,255,0.7)",
-              border: "0.5px solid rgba(161,65,0,0.18)",
-              borderRadius: "10px",
-              padding: "7px 12px",
-              cursor: "pointer",
-              color: "#7c2d12",
-              fontSize: "11px",
-              fontWeight: "600",
-              fontFamily: "inherit",
-            }}
+            className="flex items-center gap-1.5 text-[#7C2D12] text-xs font-semibold px-3 py-2 rounded-xl border border-[#FFD09B] bg-white/70 hover:bg-white transition-colors"
           >
             <LogoutIcon />
             <span className="hidden sm:inline">Logout</span>
           </button>
 
-          {/* User pill → dropdown */}
-          <div ref={dropRef} style={{ position: "relative" }}>
+          <div ref={dropRef} className="relative">
             <button
               onClick={() => setDropOpen((p) => !p)}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "6px",
-                background: "rgba(255,255,255,0.7)",
-                border: "0.5px solid rgba(161,65,0,0.18)",
-                borderRadius: "20px",
-                padding: "4px 10px 4px 4px",
-                cursor: "pointer",
-              }}
+              className="flex items-center gap-1.5 pl-1 pr-3 py-1 rounded-full border border-[#FFD09B] bg-white/70 hover:bg-white transition-colors"
             >
               {userAvatar ? (
                 <img
                   src={userAvatar}
                   alt=""
-                  style={{
-                    width: "26px",
-                    height: "26px",
-                    borderRadius: "50%",
-                    objectFit: "cover",
-                  }}
+                  className="w-7 h-7 rounded-full object-cover"
                 />
               ) : (
                 <div
+                  className="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold text-[#7C2D12]"
                   style={{
-                    width: "26px",
-                    height: "26px",
-                    borderRadius: "50%",
-                    background: "linear-gradient(135deg,#ffd09b,#ffb0b0)",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    fontSize: "10px",
-                    fontWeight: "700",
-                    color: "#7c2d12",
+                    background: "linear-gradient(135deg,#FFD09B,#FFB0B0)",
                   }}
                 >
                   {initials}
                 </div>
               )}
-              <span
-                style={{
-                  fontSize: "12px",
-                  fontWeight: "600",
-                  color: "#7c2d12",
-                }}
-              >
+              <span className="text-xs font-semibold text-[#7C2D12] hidden sm:inline">
                 {(userName || "").split(" ")[0]}
               </span>
-              <span style={{ fontSize: "9px", color: "#b07050" }}>▾</span>
+              <span className="text-[9px] text-[#B07050]">▾</span>
             </button>
 
-            {/* Dropdown */}
             {dropOpen && (
-              <div
-                style={{
-                  position: "absolute",
-                  top: "calc(100% + 8px)",
-                  right: 0,
-                  background: "#fff",
-                  border: "0.5px solid rgba(161,65,0,0.15)",
-                  borderRadius: "14px",
-                  minWidth: "170px",
-                  boxShadow: "0 8px 32px rgba(161,65,0,0.14)",
-                  overflow: "hidden",
-                  zIndex: 100,
-                }}
-              >
-                {/* Header */}
-                <div
-                  style={{
-                    padding: "10px 14px",
-                    borderBottom: "0.5px solid rgba(161,65,0,0.1)",
-                    background: "#FFF7F2",
-                  }}
-                >
-                  <div
-                    style={{
-                      fontSize: "12px",
-                      fontWeight: "700",
-                      color: "#1a0a00",
-                    }}
-                  >
-                    {userName}
-                  </div>
-                  <div
-                    style={{
-                      fontSize: "10px",
-                      color: "#b07050",
-                      marginTop: "1px",
-                    }}
-                  >
-                    {role}
-                  </div>
+              <div className="absolute top-[calc(100%+8px)] right-0 bg-white border border-[#FFD09B]/60 rounded-2xl min-w-[160px] shadow-lg overflow-hidden z-50">
+                <div className="px-3 py-2.5 border-b border-[#FFD09B]/40 bg-[#FFF7F2]">
+                  <p className="text-xs font-bold text-[#1A0A00]">{userName}</p>
+                  <p className="text-[10px] text-[#B07050]">{role}</p>
                 </div>
-
-                {/* Switch role */}
                 <button
                   onClick={() => {
                     setDropOpen(false);
                     navigate("/chooserole");
                   }}
-                  style={{
-                    width: "100%",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "8px",
-                    padding: "10px 14px",
-                    background: "none",
-                    border: "none",
-                    cursor: "pointer",
-                    fontSize: "12px",
-                    fontWeight: "500",
-                    color: "#1a0a00",
-                    textAlign: "left",
-                    fontFamily: "inherit",
-                  }}
-                  onMouseEnter={(e) =>
-                    (e.currentTarget.style.background = "#FFF7F2")
-                  }
-                  onMouseLeave={(e) =>
-                    (e.currentTarget.style.background = "none")
-                  }
+                  className="w-full flex items-center gap-2 px-3 py-2.5 text-xs font-medium text-[#1A0A00] hover:bg-[#FFF7F2] transition-colors text-left"
                 >
                   🔄 Switch Role
                 </button>
-
-                <div
-                  style={{ height: "0.5px", background: "rgba(161,65,0,0.1)" }}
-                />
+                <div className="h-px bg-[#FFD09B]/40" />
+                <button
+                  onClick={() => {
+                    setDropOpen(false);
+                    handleLogout();
+                  }}
+                  className="w-full flex items-center gap-2 px-3 py-2.5 text-xs font-semibold text-red-600 hover:bg-red-50 transition-colors text-left"
+                >
+                  <LogoutIcon /> Logout
+                </button>
               </div>
             )}
           </div>
-
-          {/* Hamburger — for extra links */}
-          {onMenuClick && (
-            <button
-              onClick={onMenuClick}
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                gap: "4.5px",
-                padding: "8px",
-                background: "rgba(255,255,255,0.7)",
-                border: "0.5px solid rgba(161,65,0,0.15)",
-                borderRadius: "10px",
-                cursor: "pointer",
-              }}
-            >
-              {[0, 1, 2].map((i) => (
-                <span
-                  key={i}
-                  style={{
-                    display: "block",
-                    width: "18px",
-                    height: "1.5px",
-                    background: "#a14100",
-                    borderRadius: "2px",
-                  }}
-                />
-              ))}
-            </button>
-          )}
         </div>
       </div>
     </header>

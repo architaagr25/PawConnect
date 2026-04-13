@@ -1,33 +1,43 @@
 // frontend/src/pages/VolunteerDashboard.jsx
-// Changes from original:
-//  - Added location-based sorting for available cases (nearest first)
-//  - Added LocationFilter component in the available tab
-//  - Distance badge shown on each available case card
-
 import React, { useEffect, useState, useRef, useCallback } from "react";
+import gsap from "gsap";
 import VolunteerReportDetailsModal from "../components/VolunteerReportDetailsModal";
 import MyCaseReportModal from "../components/MyCaseReportModal";
 import CompletedCaseReportModal from "../components/CompletedCaseReportModal";
-import HamburgerMenu from "../components/HamburgerMenu";
 import DashboardNav from "../components/DashboardNav";
 import DashboardFooter from "../components/DashboardFooter";
 import AdoptionChatModal from "../components/AdoptionChatModal";
 import LocationFilter from "../components/LocationFilter";
 import { useToast } from "../components/Toast";
 
-const STATUS_COLOR = {
-  Pending: { bg: "bg-amber-100", text: "text-amber-700", dot: "bg-amber-400" },
-  Assigned: { bg: "bg-blue-100", text: "text-blue-700", dot: "bg-blue-400" },
-  Rescued: { bg: "bg-green-100", text: "text-green-700", dot: "bg-green-500" },
+const STATUS_CONFIG = {
+  Pending: {
+    bg: "bg-[#FEF3C7]",
+    text: "text-[#92400E]",
+    dot: "bg-[#F59E0B]",
+    border: "border-[#FCD34D]",
+  },
+  Assigned: {
+    bg: "bg-[#DBEAFE]",
+    text: "text-[#1E40AF]",
+    dot: "bg-[#3B82F6]",
+    border: "border-[#93C5FD]",
+  },
+  Rescued: {
+    bg: "bg-[#D1FAE5]",
+    text: "text-[#065F46]",
+    dot: "bg-[#10B981]",
+    border: "border-[#6EE7B7]",
+  },
 };
 
 const TABS = [
-  { key: "available", label: "Available", icon: "🗺️" },
-  { key: "my", label: "My Cases", icon: "🐾" },
-  { key: "completed", label: "Completed", icon: "✅" },
+  { key: "available", label: "Available" },
+  { key: "my", label: "My Cases" },
+  { key: "completed", label: "Completed" },
 ];
 
-// ── Haversine distance in km ──────────────────────────────────────
+// ── Helpers ──────────────────────────────────────────────────────
 function haversineKm(lat1, lng1, lat2, lng2) {
   const R = 6371;
   const dLat = ((lat2 - lat1) * Math.PI) / 180;
@@ -41,12 +51,35 @@ function haversineKm(lat1, lng1, lat2, lng2) {
 }
 
 function formatDist(km) {
-  if (km < 1) return `${Math.round(km * 1000)} m`;
-  return `${km.toFixed(1)} km`;
+  if (km < 1) return `${Math.round(km * 1000)}m`;
+  return `${km.toFixed(1)}km`;
 }
 
+const AnimatedNumber = ({ value }) => {
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!ref.current) return;
+    gsap.fromTo(
+      ref.current,
+      { innerText: 0 },
+      {
+        innerText: value,
+        duration: 1.2,
+        snap: { innerText: 1 },
+        ease: "power1.out",
+      },
+    );
+  }, [value]);
+  return <span ref={ref}>0</span>;
+};
+
 // ─── Notification Panel ──────────────────────────────────────────
-function NotificationPanel({ notifications, onClose, onOpenChat, onMarkAllRead }) {
+function NotificationPanel({
+  notifications,
+  onClose,
+  onOpenChat,
+  onMarkAllRead,
+}) {
   const unread = notifications.filter((n) => !n.read);
   return (
     <div className="fixed inset-0 z-[80]" onClick={onClose}>
@@ -74,7 +107,7 @@ function NotificationPanel({ notifications, onClose, onOpenChat, onMarkAllRead }
             )}
             <button
               onClick={onClose}
-              className="text-gray-400 hover:text-gray-600 font-bold text-lg leading-none"
+              className="text-gray-400 hover:text-gray-600 font-bold text-lg"
             >
               ✕
             </button>
@@ -90,25 +123,29 @@ function NotificationPanel({ notifications, onClose, onOpenChat, onMarkAllRead }
             notifications.map((n, i) => (
               <button
                 key={i}
-                onClick={() => { onOpenChat(n); onClose(); }}
-                className={`w-full flex items-start gap-3 px-4 py-3 border-b border-gray-50
-                            hover:bg-orange-50 text-left transition-colors
-                            ${!n.read ? "bg-orange-50/60" : ""}`}
+                onClick={() => {
+                  onOpenChat(n);
+                  onClose();
+                }}
+                className={`w-full flex items-start gap-3 px-4 py-3 border-b border-gray-50 hover:bg-orange-50 text-left transition-colors ${!n.read ? "bg-orange-50/60" : ""}`}
               >
-                <div
-                  className="w-9 h-9 rounded-full bg-gradient-to-br from-orange-400 to-amber-400
-                                flex items-center justify-center text-white font-bold text-sm shrink-0"
-                >
+                <div className="w-9 h-9 rounded-full bg-gradient-to-br from-orange-400 to-amber-400 flex items-center justify-center text-white font-bold text-sm shrink-0">
                   {(n.senderName || "A").charAt(0).toUpperCase()}
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-1">
-                    <p className={`text-sm truncate ${!n.read ? "font-bold text-gray-800" : "font-semibold text-gray-700"}`}>
+                    <p
+                      className={`text-sm truncate ${!n.read ? "font-bold text-gray-800" : "font-semibold text-gray-700"}`}
+                    >
                       {n.senderName}
                     </p>
-                    {!n.read && <span className="w-2 h-2 rounded-full bg-orange-500 shrink-0" />}
+                    {!n.read && (
+                      <span className="w-2 h-2 rounded-full bg-orange-500 shrink-0" />
+                    )}
                   </div>
-                  <p className="text-xs text-gray-500 truncate mt-0.5">{n.lastMessage}</p>
+                  <p className="text-xs text-gray-500 truncate mt-0.5">
+                    {n.lastMessage}
+                  </p>
                   <p className="text-[10px] text-gray-400 mt-1">
                     {n.animalType} · {n.time}
                   </p>
@@ -122,22 +159,18 @@ function NotificationPanel({ notifications, onClose, onOpenChat, onMarkAllRead }
   );
 }
 
-// ─── Main ────────────────────────────────────────────────────────
+// ─── Main Component ──────────────────────────────────────────────
 export default function VolunteerDashboard() {
   const toast = useToast();
   const [allReports, setAllReports] = useState([]);
   const [myCases, setMyCases] = useState([]);
   const [activeTab, setActiveTab] = useState("available");
   const [selected, setSelected] = useState(null);
-  const [menuOpen, setMenuOpen] = useState(false);
-
-  // Location filter state
   const [volunteerLocation, setVolunteerLocation] = useState(null);
-
   const [notifications, setNotifications] = useState([]);
   const [showNotifPanel, setShowNotifPanel] = useState(false);
   const [readNotifIds, setReadNotifIds] = useState(
-    () => new Set(JSON.parse(localStorage.getItem("vol_read_notifs") || "[]"))
+    () => new Set(JSON.parse(localStorage.getItem("vol_read_notifs") || "[]")),
   );
   const [notifChatApp, setNotifChatApp] = useState(null);
 
@@ -163,16 +196,17 @@ export default function VolunteerDashboard() {
       });
       const data = await res.json();
       setMyCases(Array.isArray(data) ? data : []);
-    } catch {
-      /* silent */
-    }
+    } catch {}
   };
 
   const fetchAdoptionNotifications = useCallback(async () => {
     try {
-      const res = await fetch("http://localhost:5000/api/chat/my-adoption-chats", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await fetch(
+        "http://localhost:5000/api/chat/my-adoption-chats",
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        },
+      );
       if (!res.ok) return;
       const chats = await res.json();
       const notifs = chats
@@ -182,13 +216,14 @@ export default function VolunteerDashboard() {
           const app = chat.adoptionApplication;
           const chatKey = `${chat._id}_${lastMsg.timestamp}`;
           const adopterParticipant = chat.participants?.find(
-            (p) => (p._id || p).toString() !== user.id
+            (p) => (p._id || p).toString() !== user.id,
           );
           return {
             chatId: chat._id,
             appId: app?._id,
             animalType: app?.reportId?.animalType || "animal",
-            senderName: adopterParticipant?.name || lastMsg.senderName || "Adopter",
+            senderName:
+              adopterParticipant?.name || lastMsg.senderName || "Adopter",
             lastMessage: lastMsg.text || "",
             time: new Date(lastMsg.timestamp).toLocaleTimeString([], {
               hour: "2-digit",
@@ -200,9 +235,7 @@ export default function VolunteerDashboard() {
         })
         .sort((a, b) => (a.read === b.read ? 0 : a.read ? 1 : -1));
       setNotifications(notifs);
-    } catch {
-      /* silent */
-    }
+    } catch {}
   }, [token, user.id, readNotifIds]);
 
   useEffect(() => {
@@ -216,6 +249,15 @@ export default function VolunteerDashboard() {
     return () => clearInterval(interval);
   }, [fetchAdoptionNotifications]);
 
+  // GSAP Entrance Animation
+  useEffect(() => {
+    gsap.fromTo(
+      ".v-card",
+      { opacity: 0, y: 24 },
+      { opacity: 1, y: 0, stagger: 0.07, duration: 0.5, ease: "power2.out" },
+    );
+  }, [allReports, myCases, activeTab]);
+
   const markAllRead = () => {
     const allKeys = notifications.map((n) => n.chatKey);
     const next = new Set([...readNotifIds, ...allKeys]);
@@ -223,35 +265,31 @@ export default function VolunteerDashboard() {
     localStorage.setItem("vol_read_notifs", JSON.stringify([...next]));
   };
 
-  const markOneRead = (chatKey) => {
-    const next = new Set([...readNotifIds, chatKey]);
+  const handleOpenNotifChat = (notif) => {
+    const next = new Set([...readNotifIds, notif.chatKey]);
     setReadNotifIds(next);
     localStorage.setItem("vol_read_notifs", JSON.stringify([...next]));
-  };
-
-  const handleOpenNotifChat = (notif) => {
-    markOneRead(notif.chatKey);
     if (notif.appId)
       setNotifChatApp({ _id: notif.appId, animalType: notif.animalType });
   };
 
-  const unreadCount = notifications.filter((n) => !n.read).length;
-
-  // ── Available reports (filter) ────────────────────────────────
+  // Logic: Filter reports
   const availableReports = allReports.filter((r) => {
     if (!r || r.status === "Rescued") return false;
-    const leadId = typeof r.leadVolunteer === "object" ? r.leadVolunteer?._id : r.leadVolunteer;
+    const leadId =
+      typeof r.leadVolunteer === "object"
+        ? r.leadVolunteer?._id
+        : r.leadVolunteer;
     if (leadId === user.id) return false;
-    const isSupport = r.supportVolunteers?.some((v) => {
-      const sid = typeof v === "object" ? v._id : v;
-      return sid === user.id;
-    });
+    const isSupport = r.supportVolunteers?.some(
+      (v) => (typeof v === "object" ? v._id : v) === user.id,
+    );
     if (isSupport) return false;
-    if (r.supportVolunteers?.length >= (r.maxSupportVolunteers || 5)) return false;
+    if (r.supportVolunteers?.length >= (r.maxSupportVolunteers || 5))
+      return false;
     return true;
   });
 
-  // ── Attach distance & sort when location is set ───────────────
   const availableWithDist = availableReports.map((r) => {
     if (
       volunteerLocation &&
@@ -262,20 +300,17 @@ export default function VolunteerDashboard() {
         volunteerLocation.lat,
         volunteerLocation.lng,
         r.location.lat,
-        r.location.lng
+        r.location.lng,
       );
       return { ...r, _distKm: distKm };
     }
     return { ...r, _distKm: null };
   });
 
-  const sortedAvailableReports = volunteerLocation
-    ? [...availableWithDist].sort((a, b) => {
-        if (a._distKm === null && b._distKm === null) return 0;
-        if (a._distKm === null) return 1;
-        if (b._distKm === null) return -1;
-        return a._distKm - b._distKm;
-      })
+  const sortedAvailable = volunteerLocation
+    ? [...availableWithDist].sort(
+        (a, b) => (a._distKm ?? Infinity) - (b._distKm ?? Infinity),
+      )
     : availableWithDist;
 
   const assignedCases = myCases.filter((r) => r.status === "Assigned");
@@ -283,32 +318,30 @@ export default function VolunteerDashboard() {
 
   const visibleReports =
     activeTab === "available"
-      ? sortedAvailableReports
+      ? sortedAvailable
       : activeTab === "my"
-      ? assignedCases
-      : completedCases;
+        ? assignedCases
+        : completedCases;
 
-  const tabCount = {
-    available: availableReports.length,
-    my: assignedCases.length,
-    completed: completedCases.length,
-  };
-
-  const hamburgerLinks = [
-    { label: "Available Cases", icon: "🗺️", onClick: () => setActiveTab("available") },
-    { label: "My Cases", icon: "🐾", onClick: () => setActiveTab("my") },
-    { label: "Completed", icon: "✅", onClick: () => setActiveTab("completed") },
+  const stats = [
+    { label: "Available", value: availableReports.length },
+    { label: "My Cases", value: assignedCases.length },
+    { label: "Completed", value: completedCases.length },
   ];
 
   return (
-    <div className="min-h-screen bg-[#FDF6F0] flex flex-col">
+    <div
+      className="min-h-screen flex flex-col"
+      style={{ background: "#FFF9F2" }}
+    >
+      <style>{`@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,900&family=DM+Sans:wght@400;500;600&display=swap');`}</style>
+
       <DashboardNav
         role="Volunteer"
         userName={user.name}
         userAvatar={user.avatar || null}
-        bellCount={unreadCount}
+        bellCount={notifications.filter((n) => !n.read).length}
         onBellClick={() => setShowNotifPanel((p) => !p)}
-        onMenuClick={() => setMenuOpen(true)}
       />
 
       {showNotifPanel && (
@@ -320,19 +353,19 @@ export default function VolunteerDashboard() {
         />
       )}
 
-      <HamburgerMenu
-        open={menuOpen}
-        onClose={() => setMenuOpen(false)}
-        links={hamburgerLinks}
-        userName={user.name}
-        userRole="Volunteer"
-        userAvatar={user.avatar || null}
-      />
-
       {/* Hero */}
-      <div className="bg-gradient-to-r from-[#A14100] to-[#EA6A00] px-6 py-8">
-        <div className="max-w-7xl mx-auto">
-          <h2 className="text-2xl sm:text-3xl font-bold text-white">
+      <div
+        className="relative overflow-hidden"
+        style={{
+          background:
+            "linear-gradient(135deg,#A14100 0%,#C05500 40%,#EA6A00 100%)",
+        }}
+      >
+        <div className="absolute right-6 top-1/2 -translate-y-1/2 text-white/10 select-none pointer-events-none text-[120px] font-serif">
+          🐾
+        </div>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
+          <h2 className="text-2xl sm:text-3xl font-serif font-semibold text-white">
             Hello, {user.name?.split(" ")[0] || "Volunteer"} 🤝
           </h2>
           <p className="text-orange-100 mt-1 text-sm">
@@ -342,182 +375,162 @@ export default function VolunteerDashboard() {
       </div>
 
       {/* Stats */}
-      <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 -mt-5">
+      <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 -mt-5 z-10 relative">
         <div className="grid grid-cols-3 gap-3">
-          {[
-            { label: "Available", value: availableReports.length, icon: "🗺️", color: "bg-orange-50 border-orange-200 text-orange-700" },
-            { label: "My Cases", value: assignedCases.length, icon: "🐾", color: "bg-blue-50 border-blue-200 text-blue-700" },
-            { label: "Completed", value: completedCases.length, icon: "✅", color: "bg-green-50 border-green-200 text-green-700" },
-          ].map((s, i) => (
-            <div key={i} className={`rounded-2xl border p-3 sm:p-4 text-center ${s.color} shadow-sm`}>
-              <p className="text-xl mb-0.5">{s.icon}</p>
-              <p className="text-2xl font-bold">{s.value}</p>
-              <p className="text-[11px] font-medium opacity-80">{s.label}</p>
+          {stats.map((s, i) => (
+            <div
+              key={i}
+              className="v-card bg-white rounded-2xl border border-[#FFE4C4] shadow-sm p-4 flex flex-col items-center text-center hover:shadow-md transition-shadow"
+            >
+              <p
+                className="text-2xl font-extrabold text-[#1A0A00]"
+                style={{ fontFamily: "'Fraunces', serif" }}
+              >
+                <AnimatedNumber value={s.value} />
+              </p>
+              <p className="text-[11px] text-[#8B6340] mt-0.5 font-medium">
+                {s.label}
+              </p>
             </div>
           ))}
         </div>
       </div>
 
-      {/* Main */}
-      <main className="max-w-7xl mx-auto w-full px-4 sm:px-6 py-6 flex-1">
+      <main className="max-w-7xl mx-auto w-full px-4 sm:px-6 py-8 flex-1">
+        {/* Tab Row */}
+        <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
+          <div className="flex gap-2 flex-wrap">
+            {TABS.map((t) => (
+              <button
+                key={t.key}
+                onClick={() => setActiveTab(t.key)}
+                className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-2 ${
+                  activeTab === t.key
+                    ? "text-white shadow-sm"
+                    : "bg-white text-[#8B6340] border border-[#FFD09B] hover:bg-[#FFF7ED]"
+                }`}
+                style={
+                  activeTab === t.key
+                    ? { background: "linear-gradient(135deg,#A14100,#EA6A00)" }
+                    : {}
+                }
+              >
+                {t.icon} {t.label}
+              </button>
+            ))}
+          </div>
 
-        {/* Tab bar + location filter */}
-        <div className="flex flex-wrap gap-2 mb-4 items-center">
-          {TABS.map((t) => (
-            <button
-              key={t.key}
-              onClick={() => setActiveTab(t.key)}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold
-                          whitespace-nowrap transition shrink-0
-                ${activeTab === t.key
-                  ? "bg-[#A14100] text-white shadow-sm"
-                  : "bg-white text-gray-600 border border-gray-200 hover:bg-orange-50"}`}
-            >
-              {t.icon} {t.label}
-              {tabCount[t.key] > 0 && (
-                <span
-                  className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full
-                  ${activeTab === t.key ? "bg-white/25 text-white" : "bg-orange-100 text-orange-700"}`}
-                >
-                  {tabCount[t.key]}
-                </span>
-              )}
-            </button>
-          ))}
-
-          {/* Location filter — only shown on available tab */}
           {activeTab === "available" && (
             <div className="ml-auto">
               <LocationFilter
-                onLocationChange={(loc) => setVolunteerLocation(loc)}
+                onLocationChange={setVolunteerLocation}
                 onClear={() => setVolunteerLocation(null)}
               />
             </div>
           )}
         </div>
 
-        {/* Location active banner */}
+        {/* Location Banner */}
         {activeTab === "available" && volunteerLocation && (
-          <div className="mb-4 flex items-center gap-2.5 px-4 py-2.5 bg-orange-50
-                          border border-orange-200 rounded-xl text-sm text-orange-700">
-            <span className="text-base">📍</span>
+          <div className="mb-6 flex items-center gap-2.5 px-4 py-2.5 bg-orange-50 border border-orange-200 rounded-xl text-xs text-orange-700">
             <span>
-              Showing cases sorted <strong>nearest first</strong> from{" "}
-              <span className="font-semibold">
+              📍 Sorting nearest first from{" "}
+              <strong>
                 {volunteerLocation.address.split(",").slice(0, 2).join(", ")}
-              </span>
+              </strong>
             </span>
           </div>
         )}
 
         {visibleReports.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <div className="text-5xl mb-4">
-              {activeTab === "available" ? "🔍" : activeTab === "my" ? "🐾" : "✅"}
+          <div className="flex flex-col items-center justify-center py-24 text-center">
+            <div className="w-20 h-20 rounded-full bg-[#FFF7ED] flex items-center justify-center text-4xl mb-4 border border-[#FFD09B]">
+              🔍
             </div>
-            <h3 className="text-lg font-bold text-gray-700 mb-1">
-              {activeTab === "available"
-                ? "No available cases right now"
-                : activeTab === "my"
-                ? "You haven't taken any cases yet"
-                : "No completed cases yet"}
+            <h3
+              className="text-lg font-bold text-[#1A0A00] mb-2"
+              style={{ fontFamily: "'Fraunces', serif" }}
+            >
+              No cases found
             </h3>
-            <p className="text-sm text-gray-500">
-              {activeTab === "available"
-                ? "Check back soon — new reports come in regularly."
-                : activeTab === "my"
-                ? "Browse available cases and take lead on a rescue."
-                : "Your completed rescues will appear here."}
+            <p className="text-sm text-[#8B6340] max-w-xs">
+              Check back soon for new rescue opportunities.
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {visibleReports.map((r) => {
-              const sc = STATUS_COLOR[r.status] || STATUS_COLOR.Pending;
+              const sc = STATUS_CONFIG[r.status] || STATUS_CONFIG.Pending;
               return (
                 <div
                   key={r._id}
-                  className="bg-white rounded-2xl shadow-sm border border-orange-100 overflow-hidden"
+                  onClick={() => setSelected(r)}
+                  className={`v-card bg-white rounded-2xl border overflow-hidden cursor-pointer hover:-translate-y-1 hover:shadow-lg transition-all duration-200 ${sc.border}`}
                 >
                   <div className="relative">
                     <img
                       src={r.imageUrl}
-                      className="h-48 w-full object-cover cursor-pointer"
                       alt={r.animalType}
-                      onClick={() => setSelected(r)}
+                      className="w-full h-44 object-cover"
                     />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
                     <span
-                      className={`absolute top-3 left-3 flex items-center gap-1.5
-                                     text-xs font-semibold px-2.5 py-1 rounded-full ${sc.bg} ${sc.text}`}
+                      className={`absolute top-3 left-3 flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full ${sc.bg} ${sc.text}`}
                     >
                       <span className={`w-1.5 h-1.5 rounded-full ${sc.dot}`} />
                       {r.status}
                     </span>
-                    {r.finalOutcome && (
-                      <span className="absolute top-3 right-3 text-xs font-semibold px-2.5 py-1 rounded-full bg-black/60 text-white">
-                        {r.finalOutcome}
-                      </span>
-                    )}
-                    {/* Distance badge */}
                     {activeTab === "available" && r._distKm !== null && (
-                      <span
-                        className="absolute bottom-3 right-3 text-[11px] font-bold
-                                   px-2 py-0.5 rounded-full bg-white/90 text-orange-700
-                                   border border-orange-200 shadow-sm"
-                      >
+                      <span className="absolute bottom-3 right-3 text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/90 text-orange-700 border border-orange-200">
                         📍 {formatDist(r._distKm)}
                       </span>
                     )}
-                  </div>
-                  <div className="p-4">
-                    <p className="font-bold text-gray-800 capitalize">{r.animalType}</p>
-                    <p className="text-xs text-gray-500 mt-0.5 truncate">
-                      📍 {r.location?.address}
+                    <p
+                      className="absolute bottom-3 left-3 text-white text-sm font-bold capitalize drop-shadow"
+                      style={{ fontFamily: "'Fraunces', serif" }}
+                    >
+                      {r.animalType}
                     </p>
-
-                    {/* Distance line under address */}
+                  </div>
+                  <div className="px-4 py-3">
+                    <p className="text-xs text-[#8B6340] truncate">
+                      📍 {r.location?.address || "Unknown location"}
+                    </p>
                     {activeTab === "available" && r._distKm !== null && (
-                      <p className="text-xs text-orange-600 font-semibold mt-0.5">
-                        {formatDist(r._distKm)} from your location
+                      <p className="text-[10px] text-orange-600 font-bold mt-1">
+                        ~{formatDist(r._distKm)} away
                       </p>
                     )}
 
-                    {activeTab === "my" && (
-                      <div className="flex gap-2 mt-3">
-                        <button
-                          onClick={() => setSelected({ ...r, openChat: false })}
-                          className="flex-1 py-2 bg-gray-100 hover:bg-gray-200 rounded-xl text-sm font-medium transition"
-                        >
-                          View
+                    {/* Action Buttons for Volunteer flow */}
+                    <div className="mt-3 flex gap-2">
+                      {activeTab === "my" && (
+                        <>
+                          <button className="flex-1 py-2 bg-gray-50 text-[#8B6340] rounded-xl text-xs font-bold border border-gray-200">
+                            View
+                          </button>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelected({ ...r, openChat: true });
+                            }}
+                            className="flex-1 py-2 bg-[#A14100] text-white rounded-xl text-xs font-bold"
+                          >
+                            💬 Chat
+                          </button>
+                        </>
+                      )}
+                      {activeTab === "available" && (
+                        <button className="w-full py-2 bg-[#FFF7ED] text-[#A14100] border border-[#FFD09B] rounded-xl text-xs font-bold hover:bg-orange-100 transition-colors">
+                          Details →
                         </button>
-                        <button
-                          onClick={() => setSelected({ ...r, openChat: true })}
-                          className="flex-1 py-2 bg-[#A14100] text-white rounded-xl text-sm font-semibold hover:bg-[#8f3900] transition"
-                        >
-                          💬 Chat
+                      )}
+                      {activeTab === "completed" && (
+                        <button className="w-full py-2 bg-gray-50 text-[#8B6340] border border-gray-200 rounded-xl text-xs font-bold">
+                          Review Case
                         </button>
-                      </div>
-                    )}
-                    {activeTab === "completed" && (
-                      <div className="flex gap-2 mt-3">
-                        <button
-                          onClick={() => setSelected({ ...r, openAdoptionChat: false })}
-                          className="flex-1 py-2 bg-gray-100 hover:bg-gray-200 rounded-xl text-sm font-medium transition"
-                        >
-                          View
-                        </button>
-                      </div>
-                    )}
-                    {activeTab === "available" && (
-                      <button
-                        onClick={() => setSelected(r)}
-                        className="mt-3 w-full py-2 bg-orange-50 hover:bg-orange-100
-                                   text-orange-700 border border-orange-200
-                                   rounded-xl text-sm font-semibold transition"
-                      >
-                        View Details
-                      </button>
-                    )}
+                      )}
+                    </div>
                   </div>
                 </div>
               );
@@ -537,7 +550,7 @@ export default function VolunteerDashboard() {
               openChatInitially={selected?.openChat}
               onUpdate={(updated) => {
                 setMyCases((prev) =>
-                  prev.map((r) => (r._id === updated._id ? updated : r))
+                  prev.map((r) => (r._id === updated._id ? updated : r)),
                 );
                 setSelected(updated);
               }}
@@ -562,7 +575,6 @@ export default function VolunteerDashboard() {
           {activeTab === "completed" && (
             <CompletedCaseReportModal
               report={selected}
-              openAdoptionChatInitially={selected?.openAdoptionChat}
               onClose={() => setSelected(null)}
             />
           )}

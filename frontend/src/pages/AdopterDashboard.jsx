@@ -1,13 +1,9 @@
 // frontend/src/pages/AdopterDashboard.jsx
-// Changes from original:
-//  - Replaced the <nav> block with <DashboardNav> (fix #9)
-//  - Replaced alert() calls with useToast (fix #12)
-//  - Stat cards now derived from myRequests instead of hardcoded
-
 import React, { useEffect, useState, useRef } from "react";
 import axios from "axios";
 import MyAdoptionRequests from "../components/MyAdoptionRequests";
 import DashboardNav from "../components/DashboardNav";
+import DashboardFooter from "../components/DashboardFooter";
 import { useToast } from "../components/Toast";
 
 const presetAvatars = [
@@ -93,7 +89,7 @@ export default function AdopterDashboard() {
     fetchMyRequests();
   }, []);
 
-  // Derived stats (fix #10 — no more hardcoded values)
+  // Live-derived stats
   const statTotal = myRequests.length;
   const statPending = myRequests.filter((r) => r.status === "Pending").length;
   const statApproved = myRequests.filter((r) => r.status === "Approved").length;
@@ -138,7 +134,7 @@ export default function AdopterDashboard() {
         },
       );
       fetchDocuments();
-      toast.success("Uploaded successfully!", "Your document has been saved.");
+      toast.success("Uploaded!", "Your document has been saved.");
     } catch {
       toast.error("Upload failed", "Please try a JPG or PNG under 5MB.");
     }
@@ -197,7 +193,7 @@ export default function AdopterDashboard() {
         data: { photoUrl: photo },
       });
       fetchDocuments();
-      toast.success("Photo removed", "Home photo deleted successfully.");
+      toast.success("Photo removed", "Home photo deleted.");
     } catch {
       toast.error("Delete failed", "Please try again.");
     }
@@ -228,131 +224,189 @@ export default function AdopterDashboard() {
     }
   };
 
+  const profileComplete = [
+    !!idProofUrl,
+    homePhotos.length > 0,
+    !!avatar,
+  ].filter(Boolean).length;
+  const profilePct = Math.round((profileComplete / 3) * 100);
+
   return (
-    <div className="min-h-screen bg-[#F8F7F4]">
-      {/* ── Nav (fix #9) ── */}
+    <div
+      className="min-h-screen flex flex-col"
+      style={{ background: "#FFF9F2" }}
+    >
+      <style>{`@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,900&family=DM+Sans:wght@400;500;600&display=swap');`}</style>
+
       <DashboardNav
         role="Adopter"
         userName={user?.name}
         userAvatar={avatar || null}
       />
 
-      {/* Orange header strip */}
+      {/* ── Hero ─────────────────────────────────────── */}
       <div
-        className="w-full h-44"
-        style={{ background: "linear-gradient(to right, #A14100, #EA6A00)" }}
-      />
-
-      {/* Profile card */}
-      <div className="max-w-7xl mx-auto -mt-20 px-4">
-        <div className="bg-white shadow rounded-xl p-6 flex items-center gap-6">
-          <div className="relative flex flex-col items-center">
-            <img
-              src={avatar || "/default-avatar.png"}
-              alt="avatar"
-              className="w-24 h-24 rounded-full border-4 border-white shadow"
-            />
-            <button
-              onClick={() => setShowAvatarPicker(!showAvatarPicker)}
-              className="mt-2 bg-[#A14100] text-white px-2 py-1 rounded text-xs"
-            >
-              Choose Avatar
-            </button>
-          </div>
-          <div>
-            <h2 className="text-2xl font-bold">{user?.name}</h2>
-            <p className="text-gray-600 text-sm">{user?.email}</p>
-          </div>
-        </div>
-
-        {showAvatarPicker && (
-          <div className="bg-white border rounded-xl shadow p-4 mt-4">
-            <p className="font-semibold mb-2">Select an Avatar</p>
-            <div className="flex gap-4 flex-wrap">
-              {presetAvatars.map((img, i) => (
-                <img
-                  key={i}
-                  src={img}
-                  onClick={() => handleAvatarSelect(img)}
-                  className="w-14 h-14 rounded-full cursor-pointer border hover:scale-110 transition"
-                />
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* STAT CARDS — now live data */}
-        <div className="grid grid-cols-4 gap-4 mt-6">
-          <StatCard value={String(statTotal)} label="Total Requests" />
-          <StatCard
-            value={String(statPending)}
-            label="Pending"
-            color="text-orange-500"
-          />
-          <StatCard
-            value={String(statApproved)}
-            label="Approved"
-            color="text-green-500"
-          />
-          <StatCard
-            value={String(statRejected)}
-            label="Rejected"
-            color="text-red-500"
-          />
-        </div>
-
-        {/* Profile completion */}
-        <div className="bg-[#F6ECDC] mt-6 p-6 rounded-xl border border-[#E2D3B5]">
-          <h3 className="font-semibold text-[#A14100]">
-            {idProofUrl || homePhotos.length > 0
-              ? "Update Your Profile"
-              : "Complete Your Profile"}
-          </h3>
-          <p className="text-gray-600 mb-3">
-            These items help speed up your adoption applications:
+        className="relative overflow-hidden"
+        style={{
+          background:
+            "linear-gradient(135deg,#92400E 0%,#A14100 40%,#D97706 100%)",
+        }}
+      >
+        <div className="absolute right-4 top-1/2 -translate-y-1/2 text-white/8 select-none pointer-events-none text-[120px]"></div>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
+          <p className="text-[#FFD09B] text-xs font-semibold uppercase tracking-widest mb-1">
+            Your adoption journey
           </p>
-          <div className="flex gap-4">
-            <button
-              className="px-4 py-2 bg-white border rounded-lg shadow"
-              onClick={() =>
-                idProofUrl ? setShowIdView(true) : setShowIdPopup(true)
-              }
-            >
-              {idProofUrl ? "View ID Proof" : "ID Verification"}
-            </button>
-            <button
-              className="px-4 py-2 bg-white border rounded-lg shadow"
-              onClick={() =>
-                homePhotos.length > 0
-                  ? setShowHomeView(true)
-                  : setShowHomePopup(true)
-              }
-            >
-              {homePhotos.length > 0 ? "View Home Photos" : "Home Photos"}
-            </button>
-          </div>
+          <h1
+            className="text-white text-3xl sm:text-4xl font-semibold leading-tight"
+            style={{ fontFamily: "'Fraunces', serif" }}
+          >
+            {user?.name?.split(" ")[0] || "Welcome"} ❤️
+          </h1>
+          <p className="text-amber-100 mt-2 text-sm max-w-md">
+            Find your forever companion and give a rescued animal a loving home.
+          </p>
         </div>
       </div>
 
-      {/* Upload popups */}
-      {showIdPopup && (
-        <UploadPopup
-          title="Upload ID Proof"
-          onClose={() => setShowIdPopup(false)}
-          onDevice={() => idInputRefDevice.current.click()}
-          onCamera={() => idInputRefCamera.current.click()}
-          onDrive={() => idInputRefDevice.current.click()}
-        />
-      )}
-      {showHomePopup && (
-        <UploadPopup
-          title="Upload Home Photos"
-          onClose={() => setShowHomePopup(false)}
-          onDevice={() => homeInputRefDevice.current.click()}
-          onCamera={() => homeInputRefCamera.current.click()}
-          onDrive={() => homeInputRefDevice.current.click()}
-        />
-      )}
+      <div className="max-w-7xl mx-auto w-full px-4 sm:px-6">
+        {/* ── Profile + stats row ───────────────────── */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 mt-6">
+          {/* Profile card */}
+          <div className="bg-white rounded-2xl border border-[#FFD09B]/60 shadow-sm p-5 flex flex-col gap-4">
+            {/* Avatar */}
+            <div className="flex items-center gap-4">
+              <div className="relative">
+                <img
+                  src={avatar || "/default-avatar.png"}
+                  alt="avatar"
+                  className="w-16 h-16 rounded-2xl object-cover border-2 border-[#FFD09B]"
+                />
+                <button
+                  onClick={() => setShowAvatarPicker((p) => !p)}
+                  className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#A14100] text-white flex items-center justify-center text-xs shadow"
+                >
+                  ✏️
+                </button>
+              </div>
+              <div className="flex-1 min-w-0">
+                <p
+                  className="font-bold text-[#1A0A00] text-base leading-tight truncate"
+                  style={{ fontFamily: "'Fraunces', serif" }}
+                >
+                  {user?.name}
+                </p>
+                <p className="text-xs text-[#8B6340] truncate mt-0.5">
+                  {user?.email}
+                </p>
+                <span className="inline-block mt-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FFF7ED] text-[#A14100] border border-[#FFD09B]">
+                  Adopter
+                </span>
+              </div>
+            </div>
+
+            {/* Avatar picker */}
+            {showAvatarPicker && (
+              <div className="border border-[#FFD09B] rounded-xl p-3 bg-[#FFF7ED]">
+                <p className="text-xs font-semibold text-[#8B6340] mb-2">
+                  Choose Avatar
+                </p>
+                <div className="flex gap-2 flex-wrap">
+                  {presetAvatars.map((img, i) => (
+                    <img
+                      key={i}
+                      src={img}
+                      onClick={() => handleAvatarSelect(img)}
+                      className="w-10 h-10 rounded-full cursor-pointer border-2 border-transparent hover:border-[#A14100] transition-all object-cover"
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Profile completion */}
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <p className="text-xs font-semibold text-[#4A2C0A]">
+                  Profile completion
+                </p>
+                <p className="text-xs font-bold text-[#A14100]">
+                  {profilePct}%
+                </p>
+              </div>
+              <div className="h-2 bg-[#FFE4C4] rounded-full overflow-hidden">
+                <div
+                  className="h-full rounded-full transition-all duration-700"
+                  style={{
+                    width: `${profilePct}%`,
+                    background: "linear-gradient(90deg,#A14100,#EA6A00)",
+                  }}
+                />
+              </div>
+              <div className="flex gap-2 mt-3">
+                <button
+                  onClick={() =>
+                    idProofUrl ? setShowIdView(true) : setShowIdPopup(true)
+                  }
+                  className={`flex-1 text-xs font-semibold py-2 rounded-xl border transition-colors ${
+                    idProofUrl
+                      ? "bg-[#D1FAE5] text-[#065F46] border-[#6EE7B7]"
+                      : "bg-[#FFF7ED] text-[#A14100] border-[#FFD09B] hover:bg-[#FFE4C4]"
+                  }`}
+                >
+                  {idProofUrl ? "✓ ID Verified" : "Upload ID"}
+                </button>
+                <button
+                  onClick={() =>
+                    homePhotos.length > 0
+                      ? setShowHomeView(true)
+                      : setShowHomePopup(true)
+                  }
+                  className={`flex-1 text-xs font-semibold py-2 rounded-xl border transition-colors ${
+                    homePhotos.length > 0
+                      ? "bg-[#D1FAE5] text-[#065F46] border-[#6EE7B7]"
+                      : "bg-[#FFF7ED] text-[#A14100] border-[#FFD09B] hover:bg-[#FFE4C4]"
+                  }`}
+                >
+                  {homePhotos.length > 0
+                    ? `✓ ${homePhotos.length} Photos`
+                    : "Home Photos"}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="lg:col-span-2 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4 gap-3">
+            {[
+              { label: "Total", value: statTotal },
+              { label: "Pending", value: statPending },
+              { label: "Approved", value: statApproved },
+              { label: "Rejected", value: statRejected },
+            ].map((s) => (
+              <div
+                key={s.label}
+                className="bg-white rounded-2xl border border-[#FFE4C4] shadow-sm p-5 flex flex-col items-center justify-center text-center hover:shadow-md transition-shadow"
+              >
+                <p
+                  className="text-3xl font-bold leading-none text-[#1A0A00]"
+                  style={{ fontFamily: "'Fraunces', serif" }}
+                >
+                  {s.value}
+                </p>
+                <p className="text-[11px] text-[#8B6340] mt-1.5 font-medium uppercase tracking-wider">
+                  {s.label}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* ── Animals ready for adoption ────────────── */}
+        <AdoptionReports toast={toast} />
+
+        {/* ── My adoption requests ──────────────────── */}
+        <MyAdoptionRequests />
+      </div>
 
       {/* Hidden file inputs */}
       {[
@@ -401,31 +455,57 @@ export default function AdopterDashboard() {
         />
       ))}
 
+      {/* Upload popups */}
+      {showIdPopup && (
+        <UploadPopup
+          title="Upload ID Proof"
+          onClose={() => setShowIdPopup(false)}
+          onDevice={() => idInputRefDevice.current.click()}
+          onCamera={() => idInputRefCamera.current.click()}
+          onDrive={() => idInputRefDevice.current.click()}
+        />
+      )}
+      {showHomePopup && (
+        <UploadPopup
+          title="Upload Home Photos"
+          onClose={() => setShowHomePopup(false)}
+          onDevice={() => homeInputRefDevice.current.click()}
+          onCamera={() => homeInputRefCamera.current.click()}
+          onDrive={() => homeInputRefDevice.current.click()}
+        />
+      )}
+
       {/* ID view */}
       {showIdView && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white p-6 rounded-xl w-96">
-            <h2 className="text-lg font-bold text-[#A14100] mb-3">ID Proof</h2>
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white p-6 rounded-2xl w-96 border border-[#FFD09B]/60">
+            <h2
+              className="font-bold text-[#A14100] mb-3"
+              style={{ fontFamily: "'Fraunces', serif" }}
+            >
+              ID Proof
+            </h2>
             <img
               src={idProofUrl}
-              className="w-full h-60 object-cover rounded-lg border"
+              className="w-full h-60 object-cover rounded-xl border border-[#FFD09B]"
             />
             <div className="flex gap-3 mt-4">
               <button
-                className="w-full py-2 bg-red-500 text-white rounded-lg"
+                className="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 transition-colors"
                 onClick={handleDeleteId}
               >
                 Delete
               </button>
               <button
-                className="w-full py-2 bg-blue-500 text-white rounded-lg"
+                className="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-[#FFF7ED] text-[#A14100] border border-[#FFD09B] hover:bg-[#FFE4C4] transition-colors"
                 onClick={() => idInputRefReplace.current.click()}
               >
                 Replace
               </button>
             </div>
             <button
-              className="w-full mt-4 py-2 bg-[#A14100] text-white rounded-lg"
+              className="w-full mt-3 py-2.5 rounded-xl text-sm font-semibold text-white hover:opacity-90 transition-opacity"
+              style={{ background: "linear-gradient(135deg,#A14100,#EA6A00)" }}
               onClick={() => setShowIdView(false)}
             >
               Close
@@ -436,27 +516,30 @@ export default function AdopterDashboard() {
 
       {/* Home photos view */}
       {showHomeView && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white p-6 rounded-xl w-[500px] max-h-[80vh] overflow-y-auto">
-            <h2 className="text-lg font-bold text-[#A14100] mb-3">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white p-6 rounded-2xl w-[500px] max-h-[80vh] overflow-y-auto border border-[#FFD09B]/60">
+            <h2
+              className="font-bold text-[#A14100] mb-3"
+              style={{ fontFamily: "'Fraunces', serif" }}
+            >
               Home Photos
             </h2>
             <div className="grid grid-cols-2 gap-3">
               {homePhotos.map((photo, index) => (
-                <div key={index} className="relative">
+                <div key={index}>
                   <img
                     src={photo}
-                    className="w-full h-32 object-cover rounded-lg border"
+                    className="w-full h-32 object-cover rounded-xl border border-[#FFD09B]"
                   />
                   <div className="flex gap-2 mt-2">
                     <button
-                      className="w-1/2 bg-red-500 text-white py-1 rounded"
+                      className="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 transition-colors"
                       onClick={() => handleDeleteHome(photo)}
                     >
                       Delete
                     </button>
                     <button
-                      className="w-1/2 bg-blue-500 text-white py-1 rounded"
+                      className="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-[#FFF7ED] text-[#A14100] border border-[#FFD09B] hover:bg-[#FFE4C4] transition-colors"
                       onClick={() => {
                         setSelectedHomePhoto(photo);
                         homeInputRefReplace.current.click();
@@ -469,13 +552,14 @@ export default function AdopterDashboard() {
               ))}
             </div>
             <button
-              className="w-full py-2 bg-green-600 text-white rounded-lg mt-4"
+              className="w-full py-2.5 rounded-xl text-sm font-semibold text-[#065F46] bg-[#F0FDF4] border border-[#6EE7B7] mt-4 hover:bg-[#DCFCE7] transition-colors"
               onClick={() => homeInputRefAddMore.current.click()}
             >
-              Add More Photos
+              + Add More Photos
             </button>
             <button
-              className="w-full mt-4 py-2 bg-[#A14100] text-white rounded-lg"
+              className="w-full mt-2 py-2.5 rounded-xl text-sm font-semibold text-white hover:opacity-90 transition-opacity"
+              style={{ background: "linear-gradient(135deg,#A14100,#EA6A00)" }}
               onClick={() => setShowHomeView(false)}
             >
               Close
@@ -484,59 +568,41 @@ export default function AdopterDashboard() {
         </div>
       )}
 
-      {/* Adoption reports + my requests */}
-      <AdoptionReports toast={toast} />
-      <MyAdoptionRequests />
-
-      {/* Footer */}
-      <footer
-        className="bottom-0 left-0 w-full bg-orange-200/40 backdrop-blur-md h-16 flex items-center
-                         shadow-[0_-2px_8px_rgba(0,0,0,0.1)] border-t border-orange-300 z-50"
-      >
-        <div className="w-full max-w-7xl mx-auto px-6 flex justify-between items-center text-gray-800">
-          <div className="font-bold text-lg">PawConnect</div>
-          <div className="text-sm text-center hidden sm:block">
-            Helping animals find their forever homes since 2025
-          </div>
-          <div className="flex gap-4 text-sm cursor-pointer">
-            <span className="hover:text-gray-900">Privacy</span>
-            <span className="hover:text-gray-900">Terms</span>
-            <span className="hover:text-gray-900">Contact</span>
-          </div>
-        </div>
-      </footer>
+      <DashboardFooter />
     </div>
   );
 }
 
+/* ── Shared upload popup ─────────────────────────────────────── */
 function UploadPopup({ title, onClose, onDevice, onCamera, onDrive }) {
   return (
-    <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-40 z-50">
-      <div className="bg-white w-80 p-5 rounded-xl shadow-xl">
-        <h2 className="text-lg font-semibold text-[#A14100] mb-4">{title}</h2>
-        <div className="space-y-3">
-          <button
-            className="w-full py-2 bg-[#F5EDE5] rounded-lg font-medium"
-            onClick={onDevice}
-          >
-            📁 Upload from Device
-          </button>
-          <button
-            className="w-full py-2 bg-[#F5EDE5] rounded-lg font-medium"
-            onClick={onCamera}
-          >
-            📷 Use Camera
-          </button>
-          <button
-            className="w-full py-2 bg-[#F5EDE5] rounded-lg font-medium"
-            onClick={onDrive}
-          >
-            📂 Upload from Drive
-          </button>
+    <div className="fixed inset-0 flex items-center justify-center bg-black/50 z-50 p-4">
+      <div className="bg-white w-80 p-6 rounded-2xl shadow-xl border border-[#FFD09B]/60">
+        <h2
+          className="font-bold text-[#A14100] mb-4"
+          style={{ fontFamily: "'Fraunces', serif" }}
+        >
+          {title}
+        </h2>
+        <div className="space-y-2.5">
+          {[
+            { label: "📁 Upload from Device", action: onDevice },
+            { label: "📷 Use Camera", action: onCamera },
+            { label: "📂 Upload from Drive", action: onDrive },
+          ].map((btn) => (
+            <button
+              key={btn.label}
+              onClick={btn.action}
+              className="w-full py-2.5 text-sm font-medium rounded-xl bg-[#FFF7ED] text-[#4A2C0A] border border-[#FFD09B] hover:bg-[#FFE4C4] transition-colors"
+            >
+              {btn.label}
+            </button>
+          ))}
         </div>
         <button
-          className="w-full mt-4 py-2 bg-[#A14100] text-white rounded-lg font-medium"
           onClick={onClose}
+          className="w-full mt-4 py-2.5 text-sm font-semibold text-white rounded-xl hover:opacity-90 transition-opacity"
+          style={{ background: "linear-gradient(135deg,#A14100,#EA6A00)" }}
         >
           Cancel
         </button>
@@ -545,16 +611,7 @@ function UploadPopup({ title, onClose, onDevice, onCamera, onDrive }) {
   );
 }
 
-function StatCard({ value, label, color }) {
-  return (
-    <div className="bg-white p-5 rounded-xl shadow text-center">
-      <p className={`text-3xl font-bold ${color || ""}`}>{value}</p>
-      <p className="text-gray-500">{label}</p>
-    </div>
-  );
-}
-
-// AdoptionReports now uses toast instead of alert()
+/* ── Adoption reports section ────────────────────────────────── */
 function AdoptionReports({ toast }) {
   const [reports, setReports] = React.useState([]);
   const [myRequests, setMyRequests] = React.useState([]);
@@ -599,70 +656,87 @@ function AdoptionReports({ toast }) {
   const filteredReports = reports.filter((r) => !appliedIds.includes(r._id));
 
   return (
-    <div className="max-w-7xl mx-auto mt-16 px-4">
-      <h2 className="text-2xl font-bold text-[#9A3B00] mb-1">
-        Animals Ready for Adoption
-      </h2>
-      <p className="text-gray-600 mb-6">
-        These rescues were rehabilitated and are now looking for forever homes.
-      </p>
-
-      {filteredReports.length === 0 && (
-        <p className="text-gray-500 italic">
-          No animals available for adoption yet — or you've applied to all of
-          them!
+    <div className="mt-10 mb-2">
+      <div className="flex items-baseline justify-between mb-5">
+        <h2
+          className="text-xl font-bold text-[#1A0A00]"
+          style={{ fontFamily: "'Fraunces', serif" }}
+        >
+          Animals Ready for Adoption
+        </h2>
+        <p className="text-xs text-[#8B6340]">
+          {filteredReports.length} available
         </p>
-      )}
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-        {filteredReports.map((a) => (
-          <div
-            key={a._id}
-            className="bg-white rounded-3xl shadow-md overflow-hidden border border-gray-200
-                                      transition-all duration-300 transform hover:-translate-y-2 hover:shadow-xl hover:scale-[1.02]"
-          >
-            <div className="relative">
-              <img
-                src={a.imageUrl || "/placeholder.jpg"}
-                alt={a.animalType}
-                className="w-full h-64 object-cover"
-              />
-              <span className="absolute top-3 left-3 bg-green-200 text-green-800 px-3 py-1 text-sm rounded-full">
-                Available
-              </span>
-            </div>
-            <div className="px-6 py-5">
-              <h2 className="text-xl font-semibold capitalize">
-                {a.animalType}
-              </h2>
-              <p className="text-gray-600 text-sm mb-3">Rescue Animal</p>
-              <div className="flex items-center gap-3 text-gray-600 text-sm mb-4">
-                📍 {a.location?.address || "Unknown"}
-              </div>
-              <div className="flex items-center justify-between gap-4">
-                <button
-                  onClick={() => {
-                    setSelectedAnimal(a);
-                    setShowDetails(true);
-                  }}
-                  className="flex-1 border border-gray-300 py-2 rounded-xl font-medium hover:bg-gray-100"
-                >
-                  View Details
-                </button>
-                <button
-                  onClick={() => {
-                    setSelectedAnimal(a);
-                    setShowModal(true);
-                  }}
-                  className="flex-1 bg-[#A14100] text-white py-2 rounded-xl font-medium hover:bg-[#8f3900]"
-                >
-                  Adopt Me
-                </button>
-              </div>
-            </div>
-          </div>
-        ))}
       </div>
+
+      {filteredReports.length === 0 ? (
+        <div className="bg-white rounded-2xl border border-[#FFD09B]/60 p-10 text-center">
+          <div className="text-4xl mb-3">🐾</div>
+          <p className="font-semibold text-[#4A2C0A]">
+            No animals available right now
+          </p>
+          <p className="text-sm text-[#8B6340] mt-1">
+            {reports.length > 0
+              ? "You've applied for all currently available animals!"
+              : "Check back soon — volunteers are actively rescuing animals."}
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {filteredReports.map((a) => (
+            <div
+              key={a._id}
+              className="bg-white rounded-2xl border border-[#FFD09B]/60 overflow-hidden hover:-translate-y-1 hover:shadow-lg transition-all duration-200"
+            >
+              <div className="relative">
+                <img
+                  src={a.imageUrl || "/placeholder.jpg"}
+                  alt={a.animalType}
+                  className="w-full h-52 object-cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
+                <span className="absolute top-3 left-3 text-xs font-bold px-2.5 py-1 rounded-full bg-[#D1FAE5] text-[#065F46]">
+                  Available
+                </span>
+                <p
+                  className="absolute bottom-3 left-3 text-white text-base font-bold capitalize drop-shadow"
+                  style={{ fontFamily: "'Fraunces', serif" }}
+                >
+                  {a.animalType}
+                </p>
+              </div>
+              <div className="p-4">
+                <p className="text-xs text-[#8B6340] mb-4">
+                  📍 {a.location?.address || "Unknown"}
+                </p>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => {
+                      setSelectedAnimal(a);
+                      setShowDetails(true);
+                    }}
+                    className="flex-1 py-2 text-xs font-semibold rounded-xl bg-[#FFF7ED] text-[#A14100] border border-[#FFD09B] hover:bg-[#FFE4C4] transition-colors"
+                  >
+                    View Details
+                  </button>
+                  <button
+                    onClick={() => {
+                      setSelectedAnimal(a);
+                      setShowModal(true);
+                    }}
+                    className="flex-1 py-2 text-xs font-semibold rounded-xl text-white hover:opacity-90 transition-opacity"
+                    style={{
+                      background: "linear-gradient(135deg,#A14100,#EA6A00)",
+                    }}
+                  >
+                    Adopt Me
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       {showDetails && selectedAnimal && (
         <DetailsModal
@@ -684,24 +758,27 @@ function AdoptionReports({ toast }) {
 
 function DetailsModal({ selectedAnimal, setShowDetails, setShowModal }) {
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-40 flex justify-center items-center z-50">
-      <div className="bg-white rounded-2xl w-[650px] max-h-[90vh] overflow-y-auto shadow-xl p-6">
+    <div className="fixed inset-0 bg-black/50 flex justify-center items-center z-50 p-4">
+      <div className="bg-white rounded-2xl w-[650px] max-h-[90vh] overflow-y-auto shadow-xl p-6 border border-[#FFD09B]/60">
         <div className="flex justify-between items-center mb-4">
-          <h2 className="text-xl font-bold text-[#A14100]">
-            {selectedAnimal.animalType} – Full Details
+          <h2
+            className="font-bold text-[#A14100] text-xl"
+            style={{ fontFamily: "'Fraunces', serif" }}
+          >
+            {selectedAnimal.animalType} — Details
           </h2>
           <button
             onClick={() => setShowDetails(false)}
-            className="text-2xl font-bold"
+            className="text-[#8B6340] hover:text-[#1A0A00] text-2xl font-bold"
           >
             ✕
           </button>
         </div>
         <img
           src={selectedAnimal.imageUrl}
-          className="w-full h-64 object-cover rounded-xl mb-4"
+          className="w-full h-64 object-cover rounded-xl mb-5 border border-[#FFD09B]"
         />
-        <div className="space-y-4 text-gray-700">
+        <div className="space-y-3 text-sm text-[#4A2C0A]">
           <p>
             <span className="font-semibold">Location:</span>{" "}
             {selectedAnimal.location?.address || "Unknown"}
@@ -714,32 +791,35 @@ function DetailsModal({ selectedAnimal, setShowDetails, setShowModal }) {
             <span className="font-semibold">Status:</span>{" "}
             {selectedAnimal.status}
           </p>
-          <div>
-            <h3 className="font-semibold text-lg mb-1">Treatment Summary</h3>
-            <p className="bg-gray-100 p-3 rounded-lg">
+          <div className="bg-[#FFF7ED] border border-[#FFD09B] rounded-xl p-3">
+            <p className="font-semibold mb-1">Treatment Summary</p>
+            <p className="text-[#8B6340]">
               {selectedAnimal.treatmentDetails || "No summary available."}
             </p>
           </div>
-          <div>
-            <h3 className="font-semibold text-lg mb-1">Case Updates</h3>
-            <ul className="space-y-2">
-              {selectedAnimal.updates?.map((u, idx) => (
-                <li
-                  key={idx}
-                  className="bg-gray-50 border rounded-lg p-2 text-sm"
-                >
-                  <strong>{u.status}: </strong> {u.message}
-                </li>
-              ))}
-            </ul>
-          </div>
+          {selectedAnimal.updates?.length > 0 && (
+            <div>
+              <p className="font-semibold mb-2">Case Updates</p>
+              <ul className="space-y-2">
+                {selectedAnimal.updates.map((u, idx) => (
+                  <li
+                    key={idx}
+                    className="bg-[#FFF7ED] border border-[#FFD09B]/60 rounded-lg p-2 text-xs"
+                  >
+                    <strong>{u.status}:</strong> {u.message}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
         <button
           onClick={() => {
             setShowDetails(false);
             setShowModal(true);
           }}
-          className="w-full py-3 bg-[#A14100] text-white rounded-xl mt-6 font-medium text-lg hover:bg-[#8f3900]"
+          className="w-full py-3 text-white rounded-xl mt-5 font-semibold hover:opacity-90 transition-opacity"
+          style={{ background: "linear-gradient(135deg,#A14100,#EA6A00)" }}
         >
           Apply for Adoption
         </button>
@@ -758,15 +838,16 @@ function AdoptionModal({ selectedAnimal, setShowModal, toast }) {
   const [spaceDescription, setSpaceDescription] = useState("");
   const [confirmationMsg, setConfirmationMsg] = useState(null);
   const [submitting, setSubmitting] = useState(false);
-
   const token = localStorage.getItem("token");
 
   useEffect(() => {
-    const fetch = async () => {
+    const check = async () => {
       try {
-        const res = await window.fetch(
+        const res = await fetch(
           `http://localhost:5000/api/adoption/check/${selectedAnimal._id}`,
-          { headers: { Authorization: `Bearer ${token}` } },
+          {
+            headers: { Authorization: `Bearer ${token}` },
+          },
         );
         const data = await res.json();
         if (data.exists) {
@@ -782,7 +863,7 @@ function AdoptionModal({ selectedAnimal, setShowModal, toast }) {
         /* silent */
       }
     };
-    if (selectedAnimal?._id) fetch();
+    if (selectedAnimal?._id) check();
   }, [selectedAnimal]);
 
   const handleSubmit = async () => {
@@ -799,7 +880,7 @@ function AdoptionModal({ selectedAnimal, setShowModal, toast }) {
     }
     try {
       setSubmitting(true);
-      const res = await window.fetch(
+      const res = await fetch(
         `http://localhost:5000/api/adoption/${isEditing ? "update" : "apply"}/${selectedAnimal._id}`,
         {
           method: isEditing ? "PUT" : "POST",
@@ -827,16 +908,13 @@ function AdoptionModal({ selectedAnimal, setShowModal, toast }) {
         ? "Application updated successfully ❤️"
         : "Thank you for applying! We will review your application shortly.";
       try {
-        const sRes = await window.fetch(
-          "http://localhost:5000/api/admin/settings",
-        );
+        const sRes = await fetch("http://localhost:5000/api/admin/settings");
         const settings = await sRes.json();
         if (!isEditing && settings.adoptionConfirmationMessage)
           msg = settings.adoptionConfirmationMessage;
       } catch {
         /* use default */
       }
-
       setConfirmationMsg(msg);
     } catch {
       toast.error("Something went wrong", "Please try again.");
@@ -847,18 +925,22 @@ function AdoptionModal({ selectedAnimal, setShowModal, toast }) {
 
   if (confirmationMsg) {
     return (
-      <div className="fixed inset-0 bg-black bg-opacity-40 flex justify-center items-center z-50">
-        <div className="bg-white rounded-xl w-[420px] p-8 shadow-xl text-center">
+      <div className="fixed inset-0 bg-black/50 flex justify-center items-center z-50 p-4">
+        <div className="bg-white rounded-2xl w-[420px] p-8 shadow-xl text-center border border-[#FFD09B]/60">
           <div className="text-5xl mb-4">🐾❤️</div>
-          <h2 className="text-xl font-bold text-[#A14100] mb-3">
+          <h2
+            className="font-bold text-[#A14100] text-xl mb-3"
+            style={{ fontFamily: "'Fraunces', serif" }}
+          >
             {isEditing ? "Application Updated!" : "Application Submitted!"}
           </h2>
-          <p className="text-gray-600 leading-relaxed mb-6">
+          <p className="text-sm text-[#4A2C0A] leading-relaxed mb-6">
             {confirmationMsg}
           </p>
           <button
             onClick={() => setShowModal(false)}
-            className="w-full py-3 bg-[#A14100] text-white rounded-xl font-medium text-lg hover:bg-[#8f3900]"
+            className="w-full py-3 text-white rounded-xl font-semibold hover:opacity-90 transition-opacity"
+            style={{ background: "linear-gradient(135deg,#A14100,#EA6A00)" }}
           >
             Close
           </button>
@@ -868,30 +950,38 @@ function AdoptionModal({ selectedAnimal, setShowModal, toast }) {
   }
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-40 flex justify-center items-center z-50">
-      <div className="bg-white rounded-xl w-[500px] max-h-[90vh] overflow-y-auto shadow-xl">
-        <div className="flex items-center justify-between p-4 bg-[#A14100] text-white rounded-t-xl">
+    <div className="fixed inset-0 bg-black/50 flex justify-center items-center z-50 p-4">
+      <div className="bg-white rounded-2xl w-[500px] max-h-[90vh] overflow-y-auto shadow-xl border border-[#FFD09B]/60">
+        {/* Modal header */}
+        <div
+          className="flex items-center justify-between p-5 border-b border-[#FFD09B]/40"
+          style={{ background: "linear-gradient(135deg,#A14100,#EA6A00)" }}
+        >
           <div className="flex items-center gap-3">
             <img
               src={selectedAnimal.imageUrl}
-              className="w-12 h-12 rounded-lg object-cover"
+              className="w-12 h-12 rounded-xl object-cover border-2 border-white/30"
             />
             <div>
-              <h2 className="text-lg font-semibold">
+              <p
+                className="font-bold text-white text-base"
+                style={{ fontFamily: "'Fraunces', serif" }}
+              >
                 Adopt {selectedAnimal.animalType}
-              </h2>
-              <p className="text-sm opacity-80">
+              </p>
+              <p className="text-xs text-orange-100">
                 {selectedAnimal.breed || "Rescue Animal"}
               </p>
             </div>
           </div>
           <button
             onClick={() => setShowModal(false)}
-            className="text-xl font-bold"
+            className="text-white/80 hover:text-white text-xl font-bold"
           >
             ✕
           </button>
         </div>
+
         <div className="p-5 space-y-4">
           {[
             {
@@ -914,53 +1004,62 @@ function AdoptionModal({ selectedAnimal, setShowModal, toast }) {
             },
           ].map(({ label, value, setter, placeholder }) => (
             <div key={label}>
-              <label className="font-medium">{label}</label>
+              <label className="text-xs font-semibold text-[#4A2C0A] block mb-1">
+                {label}
+              </label>
               <input
                 type="text"
                 value={value}
                 onChange={(e) => setter(e.target.value)}
                 placeholder={placeholder}
-                className="w-full mt-1 p-3 rounded-lg bg-[#F5EDE5] outline-none"
+                className="w-full p-3 rounded-xl bg-[#FFF7ED] border border-[#FFD09B] text-sm text-[#1A0A00] outline-none focus:border-[#A14100] transition-colors placeholder:text-[#C4956A]"
               />
             </div>
           ))}
           {[
             {
-              label: `Why do you want to adopt ${selectedAnimal.animalType}? *`,
+              label: `Why adopt ${selectedAnimal.animalType}? *`,
               value: reason,
               setter: setReason,
-              placeholder: "Tell us about your motivation…",
+              placeholder: "Tell us your motivation…",
             },
             {
               label: "Experience with animals *",
               value: experience,
               setter: setExperience,
-              placeholder: "Previous pets, training, etc.",
+              placeholder: "Previous pets, training…",
             },
             {
-              label: "Do you have enough space for this animal? *",
+              label: "Space for this animal? *",
               value: spaceDescription,
               setter: setSpaceDescription,
               placeholder: "Describe your home space…",
             },
           ].map(({ label, value, setter, placeholder }) => (
             <div key={label}>
-              <label className="font-medium">{label}</label>
+              <label className="text-xs font-semibold text-[#4A2C0A] block mb-1">
+                {label}
+              </label>
               <textarea
                 rows="3"
                 value={value}
                 onChange={(e) => setter(e.target.value)}
                 placeholder={placeholder}
-                className="w-full mt-1 p-3 rounded-lg bg-[#F5EDE5] outline-none"
+                className="w-full p-3 rounded-xl bg-[#FFF7ED] border border-[#FFD09B] text-sm text-[#1A0A00] outline-none focus:border-[#A14100] transition-colors resize-none placeholder:text-[#C4956A]"
               />
             </div>
           ))}
           <button
             onClick={handleSubmit}
             disabled={submitting}
-            className="w-full py-3 bg-[#A14100] text-white rounded-xl mt-4 font-medium text-lg hover:bg-[#8f3900] disabled:opacity-60"
+            className="w-full py-3 text-white rounded-xl font-semibold hover:opacity-90 disabled:opacity-60 transition-opacity"
+            style={{ background: "linear-gradient(135deg,#A14100,#EA6A00)" }}
           >
-            {submitting ? "Submitting…" : isEditing ? "Update" : "Submit"}
+            {submitting
+              ? "Submitting…"
+              : isEditing
+                ? "Update Application"
+                : "Submit Application"}
           </button>
         </div>
       </div>
