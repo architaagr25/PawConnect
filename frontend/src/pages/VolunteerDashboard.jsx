@@ -516,7 +516,7 @@ export default function VolunteerDashboard() {
                             }}
                             className="flex-1 py-2 bg-[#A14100] text-white rounded-xl text-xs font-bold"
                           >
-                            💬 Chat
+                            Chat
                           </button>
                         </>
                       )}
