@@ -1,8 +1,11 @@
+// frontend/src/components/SpotStrayModal.jsx
 import React, { useState } from "react";
 import ImageUpload from "./ImageUpload";
 import LocationPicker from "./LocationPicker";
+import { useToast } from "./Toast";
 
 const SpotStrayModal = ({ onClose }) => {
+  const toast = useToast();
   const [image, setImage] = useState(null);
   const [animal, setAnimal] = useState("");
   const [otherAnimal, setOtherAnimal] = useState("");
@@ -12,7 +15,10 @@ const SpotStrayModal = ({ onClose }) => {
 
   const handleSubmit = async () => {
     if (!image || !animal || !location) {
-      alert("Please complete all required fields");
+      toast.warning(
+        "Missing fields",
+        "Please upload an image, select an animal type, and pin a location.",
+      );
       return;
     }
 
@@ -20,25 +26,18 @@ const SpotStrayModal = ({ onClose }) => {
       setLoading(true);
       const token = localStorage.getItem("token");
 
-      /* ---------------- Upload image to Cloudinary ---------------- */
       const formData = new FormData();
       formData.append("image", image);
 
       const uploadRes = await fetch("http://localhost:5000/api/upload", {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { Authorization: `Bearer ${token}` },
         body: formData,
       });
 
-      if (!uploadRes.ok) {
-        throw new Error("Image upload failed");
-      }
-
+      if (!uploadRes.ok) throw new Error("Image upload failed");
       const uploadData = await uploadRes.json();
 
-      /* ---------------- Create report ---------------- */
       const payload = {
         imageUrl: uploadData.imageUrl,
         animalType: animal === "Other" ? otherAnimal : animal,
@@ -55,15 +54,19 @@ const SpotStrayModal = ({ onClose }) => {
         body: JSON.stringify(payload),
       });
 
-      if (!res.ok) {
-        throw new Error("Report creation failed");
-      }
+      if (!res.ok) throw new Error("Report creation failed");
 
-      alert("Stray reported successfully!");
+      toast.success(
+        "Stray reported! 🐾",
+        "Volunteers in your area have been notified.",
+      );
       onClose();
     } catch (err) {
       console.error("Report submit error:", err);
-      alert("Something went wrong. Please try again.");
+      toast.error(
+        "Submission failed",
+        "Something went wrong. Please try again.",
+      );
     } finally {
       setLoading(false);
     }
@@ -72,7 +75,6 @@ const SpotStrayModal = ({ onClose }) => {
   return (
     <div className="fixed inset-0 bg-black/50 flex justify-center items-center z-50 p-4">
       <div className="bg-white w-full max-w-3xl rounded-xl p-6 max-h-[90vh] overflow-y-auto">
-        {/* Header */}
         <div className="flex justify-between items-center mb-4">
           <h2 className="text-xl font-bold text-[#352417]">🐾 Spot a Stray</h2>
           <button onClick={onClose} className="text-xl">
@@ -80,10 +82,8 @@ const SpotStrayModal = ({ onClose }) => {
           </button>
         </div>
 
-        {/* Image Upload */}
         <ImageUpload image={image} setImage={setImage} />
 
-        {/* Animal Type */}
         <select
           value={animal}
           onChange={(e) => setAnimal(e.target.value)}
@@ -106,7 +106,6 @@ const SpotStrayModal = ({ onClose }) => {
           />
         )}
 
-        {/* Description */}
         <textarea
           value={description}
           onChange={(e) => setDescription(e.target.value)}
@@ -114,10 +113,8 @@ const SpotStrayModal = ({ onClose }) => {
           className="w-full border border-[#FFD09B] rounded-lg p-2 mb-4"
         />
 
-        {/* Location */}
         <LocationPicker onChange={setLocation} />
 
-        {/* Submit */}
         <button
           onClick={handleSubmit}
           disabled={loading}

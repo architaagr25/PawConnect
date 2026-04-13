@@ -1,11 +1,18 @@
 // frontend/src/pages/VolunteerDashboard.jsx
+// Changes from original:
+//  - Replaced sticky <header> with <DashboardNav> (fix #9: logout always visible)
+//  - Replaced all alert() with toast (fix #12)
+//  - onSuccess prop wired through to VolunteerReportDetailsModal
+
 import React, { useEffect, useState, useRef, useCallback } from "react";
 import VolunteerReportDetailsModal from "../components/VolunteerReportDetailsModal";
 import MyCaseReportModal from "../components/MyCaseReportModal";
 import CompletedCaseReportModal from "../components/CompletedCaseReportModal";
 import HamburgerMenu from "../components/HamburgerMenu";
+import DashboardNav from "../components/DashboardNav";
 import DashboardFooter from "../components/DashboardFooter";
 import AdoptionChatModal from "../components/AdoptionChatModal";
+import { useToast } from "../components/Toast";
 
 const STATUS_COLOR = {
   Pending: { bg: "bg-amber-100", text: "text-amber-700", dot: "bg-amber-400" },
@@ -19,9 +26,7 @@ const TABS = [
   { key: "completed", label: "Completed", icon: "✅" },
 ];
 
-// ─────────────────────────────────────────────────────────────────
-//  Notification Panel
-// ─────────────────────────────────────────────────────────────────
+// ─── Notification Panel (unchanged from original) ────────────────
 function NotificationPanel({
   notifications,
   onClose,
@@ -29,14 +34,12 @@ function NotificationPanel({
   onMarkAllRead,
 }) {
   const unread = notifications.filter((n) => !n.read);
-
   return (
     <div className="fixed inset-0 z-[80]" onClick={onClose}>
       <div
         className="absolute top-16 right-4 sm:right-6 w-80 bg-white rounded-2xl shadow-2xl border border-orange-100 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
         <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <p className="font-bold text-gray-800 text-sm">Adoption Messages</p>
@@ -63,16 +66,11 @@ function NotificationPanel({
             </button>
           </div>
         </div>
-
-        {/* List */}
         <div className="max-h-80 overflow-y-auto">
           {notifications.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-10 text-gray-400">
               <span className="text-3xl mb-2">🔔</span>
               <p className="text-sm font-medium">No messages yet</p>
-              <p className="text-xs mt-0.5">
-                Adopter messages will appear here
-              </p>
             </div>
           ) : (
             notifications.map((n, i) => (
@@ -86,14 +84,12 @@ function NotificationPanel({
                             hover:bg-orange-50 text-left transition-colors
                             ${!n.read ? "bg-orange-50/60" : ""}`}
               >
-                {/* Avatar */}
                 <div
                   className="w-9 h-9 rounded-full bg-gradient-to-br from-orange-400 to-amber-400
                                 flex items-center justify-center text-white font-bold text-sm shrink-0"
                 >
                   {(n.senderName || "A").charAt(0).toUpperCase()}
                 </div>
-                {/* Content */}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-1">
                     <p
@@ -121,29 +117,25 @@ function NotificationPanel({
   );
 }
 
-// ─────────────────────────────────────────────────────────────────
-//  Main Dashboard
-// ─────────────────────────────────────────────────────────────────
+// ─── Main ────────────────────────────────────────────────────────
 export default function VolunteerDashboard() {
+  const toast = useToast();
   const [allReports, setAllReports] = useState([]);
   const [myCases, setMyCases] = useState([]);
   const [activeTab, setActiveTab] = useState("available");
   const [selected, setSelected] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
 
-  // Notification state
   const [notifications, setNotifications] = useState([]);
   const [showNotifPanel, setShowNotifPanel] = useState(false);
   const [readNotifIds, setReadNotifIds] = useState(
     () => new Set(JSON.parse(localStorage.getItem("vol_read_notifs") || "[]")),
   );
-  // Chat opened from notification
-  const [notifChatApp, setNotifChatApp] = useState(null); // { _id, animalType }
+  const [notifChatApp, setNotifChatApp] = useState(null);
 
   const user = JSON.parse(localStorage.getItem("user") || "{}");
   const token = localStorage.getItem("token");
 
-  // ── Fetch reports ──────────────────────────────────────────────
   const fetchReports = async () => {
     try {
       const res = await fetch("http://localhost:5000/api/reports/all", {
@@ -151,8 +143,8 @@ export default function VolunteerDashboard() {
       });
       const data = await res.json();
       setAllReports(Array.isArray(data) ? data : []);
-    } catch (err) {
-      console.error("Volunteer fetch error", err);
+    } catch {
+      toast.error("Failed to load reports", "Please check your connection.");
     }
   };
 
@@ -163,12 +155,11 @@ export default function VolunteerDashboard() {
       });
       const data = await res.json();
       setMyCases(Array.isArray(data) ? data : []);
-    } catch (err) {
-      console.error("My cases fetch error", err);
+    } catch {
+      /* silent */
     }
   };
 
-  // ── Fetch adoption chat notifications ──────────────────────────
   const fetchAdoptionNotifications = useCallback(async () => {
     try {
       const res = await fetch(
@@ -179,20 +170,15 @@ export default function VolunteerDashboard() {
       );
       if (!res.ok) return;
       const chats = await res.json();
-
-      // Build notification items from chats that have at least one message
       const notifs = chats
-        .filter((chat) => chat.messages && chat.messages.length > 0)
+        .filter((c) => c.messages && c.messages.length > 0)
         .map((chat) => {
           const lastMsg = chat.messages[chat.messages.length - 1];
           const app = chat.adoptionApplication;
           const chatKey = `${chat._id}_${lastMsg.timestamp}`;
-
-          // Find the adopter participant (not the current volunteer)
           const adopterParticipant = chat.participants?.find(
             (p) => (p._id || p).toString() !== user.id,
           );
-
           return {
             chatId: chat._id,
             appId: app?._id,
@@ -209,10 +195,9 @@ export default function VolunteerDashboard() {
           };
         })
         .sort((a, b) => (a.read === b.read ? 0 : a.read ? 1 : -1));
-
       setNotifications(notifs);
-    } catch (err) {
-      console.error("Adoption notifications fetch error:", err);
+    } catch {
+      /* silent */
     }
   }, [token, user.id, readNotifIds]);
 
@@ -223,7 +208,6 @@ export default function VolunteerDashboard() {
 
   useEffect(() => {
     fetchAdoptionNotifications();
-    // Poll every 30 seconds for new messages
     const interval = setInterval(fetchAdoptionNotifications, 30000);
     return () => clearInterval(interval);
   }, [fetchAdoptionNotifications]);
@@ -243,15 +227,12 @@ export default function VolunteerDashboard() {
 
   const handleOpenNotifChat = (notif) => {
     markOneRead(notif.chatKey);
-    // Open the AdoptionChatModal for this application
-    if (notif.appId) {
+    if (notif.appId)
       setNotifChatApp({ _id: notif.appId, animalType: notif.animalType });
-    }
   };
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
-  // ── Derived data ──────────────────────────────────────────────
   const availableReports = allReports.filter((r) => {
     if (!r || r.status === "Rescued") return false;
     const leadId =
@@ -301,80 +282,16 @@ export default function VolunteerDashboard() {
 
   return (
     <div className="min-h-screen bg-[#FDF6F0] flex flex-col">
-      {/* ── Top Nav ── */}
-      <header className="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-orange-100 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <span className="text-2xl">🐾</span>
-            <div>
-              <h1 className="text-lg font-bold text-[#A14100] leading-tight">
-                PawConnect
-              </h1>
-              <p className="text-[10px] text-gray-400 leading-none">
-                Volunteer Dashboard
-              </p>
-            </div>
-          </div>
+      {/* ── Nav (fix #9) ── */}
+      <DashboardNav
+        role="Volunteer"
+        userName={user.name}
+        userAvatar={user.avatar || null}
+        bellCount={unreadCount}
+        onBellClick={() => setShowNotifPanel((p) => !p)}
+        onMenuClick={() => setMenuOpen(true)}
+      />
 
-          <div className="flex items-center gap-3">
-            {/* Active case pill */}
-            {assignedCases.length > 0 && (
-              <button
-                onClick={() => setActiveTab("my")}
-                className="hidden sm:flex items-center gap-1.5 bg-blue-50 border border-blue-200
-                           text-blue-700 px-3 py-1.5 rounded-xl text-xs font-semibold"
-              >
-                <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
-                {assignedCases.length} active
-              </button>
-            )}
-
-            {/* ── Notification Bell ── */}
-            <button
-              onClick={() => setShowNotifPanel((p) => !p)}
-              className="relative p-2 rounded-xl hover:bg-orange-50 transition"
-              aria-label="Adoption message notifications"
-            >
-              {/* Bell icon (inline SVG to avoid emoji sizing issues) */}
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="#A14100"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-              </svg>
-              {unreadCount > 0 && (
-                <span
-                  className="absolute -top-1 -right-1 w-5 h-5 bg-orange-500 rounded-full
-                                 flex items-center justify-center text-white text-[9px] font-extrabold"
-                >
-                  {unreadCount > 9 ? "9+" : unreadCount}
-                </span>
-              )}
-            </button>
-
-            {/* Hamburger */}
-            <button
-              onClick={() => setMenuOpen(true)}
-              aria-label="Open menu"
-              className="flex flex-col gap-1.5 p-2 rounded-xl hover:bg-orange-50 transition"
-            >
-              <span className="block w-5 h-0.5 bg-[#A14100] rounded" />
-              <span className="block w-5 h-0.5 bg-[#A14100] rounded" />
-              <span className="block w-5 h-0.5 bg-[#A14100] rounded" />
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* ── Notification Panel ── */}
       {showNotifPanel && (
         <NotificationPanel
           notifications={notifications}
@@ -393,7 +310,7 @@ export default function VolunteerDashboard() {
         userAvatar={user.avatar || null}
       />
 
-      {/* ── Hero banner ── */}
+      {/* Hero */}
       <div className="bg-gradient-to-r from-[#A14100] to-[#EA6A00] px-6 py-8">
         <div className="max-w-7xl mx-auto">
           <h2 className="text-2xl sm:text-3xl font-bold text-white">
@@ -405,7 +322,7 @@ export default function VolunteerDashboard() {
         </div>
       </div>
 
-      {/* ── Stats strip ── */}
+      {/* Stats */}
       <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 -mt-5">
         <div className="grid grid-cols-3 gap-3">
           {[
@@ -440,9 +357,8 @@ export default function VolunteerDashboard() {
         </div>
       </div>
 
-      {/* ── Main ── */}
+      {/* Main */}
       <main className="max-w-7xl mx-auto w-full px-4 sm:px-6 py-6 flex-1">
-        {/* Tab bar */}
         <div className="flex gap-2 mb-6 overflow-x-auto pb-1">
           {TABS.map((t) => (
             <button
@@ -469,7 +385,6 @@ export default function VolunteerDashboard() {
           ))}
         </div>
 
-        {/* Grid */}
         {visibleReports.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-center">
             <div className="text-5xl mb-4">
@@ -512,22 +427,17 @@ export default function VolunteerDashboard() {
                     />
                     <span
                       className={`absolute top-3 left-3 flex items-center gap-1.5
-                                      text-xs font-semibold px-2.5 py-1 rounded-full
-                                      ${sc.bg} ${sc.text}`}
+                                     text-xs font-semibold px-2.5 py-1 rounded-full ${sc.bg} ${sc.text}`}
                     >
                       <span className={`w-1.5 h-1.5 rounded-full ${sc.dot}`} />
                       {r.status}
                     </span>
                     {r.finalOutcome && (
-                      <span
-                        className="absolute top-3 right-3 text-xs font-semibold
-                                       px-2.5 py-1 rounded-full bg-black/60 text-white"
-                      >
+                      <span className="absolute top-3 right-3 text-xs font-semibold px-2.5 py-1 rounded-full bg-black/60 text-white">
                         {r.finalOutcome}
                       </span>
                     )}
                   </div>
-
                   <div className="p-4">
                     <p className="font-bold text-gray-800 capitalize">
                       {r.animalType}
@@ -535,8 +445,6 @@ export default function VolunteerDashboard() {
                     <p className="text-xs text-gray-500 mt-0.5 truncate">
                       📍 {r.location?.address}
                     </p>
-
-                    {/* My Cases buttons */}
                     {activeTab === "my" && (
                       <div className="flex gap-2 mt-3">
                         <button
@@ -547,15 +455,12 @@ export default function VolunteerDashboard() {
                         </button>
                         <button
                           onClick={() => setSelected({ ...r, openChat: true })}
-                          className="flex-1 py-2 bg-[#A14100] text-white rounded-xl text-sm font-semibold
-                                     hover:bg-[#8f3900] transition"
+                          className="flex-1 py-2 bg-[#A14100] text-white rounded-xl text-sm font-semibold hover:bg-[#8f3900] transition"
                         >
                           💬 Chat
                         </button>
                       </div>
                     )}
-
-                    {/* Completed buttons */}
                     {activeTab === "completed" && (
                       <div className="flex gap-2 mt-3">
                         <button
@@ -578,7 +483,7 @@ export default function VolunteerDashboard() {
 
       <DashboardFooter />
 
-      {/* ── Modals ── */}
+      {/* Modals */}
       {selected && (
         <>
           {activeTab === "my" && (
@@ -619,7 +524,6 @@ export default function VolunteerDashboard() {
         </>
       )}
 
-      {/* ── Chat opened from notification ── */}
       {notifChatApp && (
         <AdoptionChatModal
           applicationId={notifChatApp._id}

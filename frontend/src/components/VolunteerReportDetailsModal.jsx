@@ -1,6 +1,13 @@
+// frontend/src/components/VolunteerReportDetailsModal.jsx
 import React, { useState } from "react";
+import { useToast } from "./Toast";
 
-export default function VolunteerReportDetailsModal({ report, onClose }) {
+export default function VolunteerReportDetailsModal({
+  report,
+  onClose,
+  onSuccess,
+}) {
+  const toast = useToast();
   const [loading, setLoading] = useState(false);
 
   if (!report) return null;
@@ -9,38 +16,33 @@ export default function VolunteerReportDetailsModal({ report, onClose }) {
 
   const handleLeadRescue = async () => {
     if (!report?._id) {
-      console.error("Invalid report ID:", report);
-      alert("Something went wrong. Invalid report.");
+      toast.error("Invalid report", "Something went wrong.");
       return;
     }
-
     try {
       setLoading(true);
-
       const res = await fetch(
         `http://localhost:5000/api/volunteer/lead/${report._id}`,
         {
           method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+          headers: { Authorization: `Bearer ${token}` },
         },
       );
-
       const data = await res.json();
-
       if (!res.ok) {
-        alert(data.message || "Failed to assign rescue");
+        toast.error(
+          "Could not assign rescue",
+          data.message || "Please try again.",
+        );
         return;
       }
-
-      alert("✅ Rescue assigned successfully");
-
-      // Close modal and let parent refresh
-      onClose();
-    } catch (err) {
-      console.error("Lead rescue error:", err);
-      alert("Something went wrong");
+      toast.success(
+        "Rescue assigned! 🐾",
+        "You are now the lead volunteer on this case.",
+      );
+      onSuccess ? onSuccess() : onClose();
+    } catch {
+      toast.error("Something went wrong", "Please check your connection.");
     } finally {
       setLoading(false);
     }
@@ -48,38 +50,30 @@ export default function VolunteerReportDetailsModal({ report, onClose }) {
 
   const handleJoinSupport = async () => {
     if (!report?._id) {
-      console.error("Invalid report ID:", report);
-      alert("Something went wrong. Invalid report.");
+      toast.error("Invalid report", "Something went wrong.");
       return;
     }
-
     try {
       setLoading(true);
-
       const res = await fetch(
         `http://localhost:5000/api/volunteer/support/${report._id}`,
         {
           method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+          headers: { Authorization: `Bearer ${token}` },
         },
       );
-
       const data = await res.json();
-
       if (!res.ok) {
-        alert(data.message || "Failed to join as support");
+        toast.error("Could not join", data.message || "Please try again.");
         return;
       }
-
-      alert("🤝 Joined as support");
-
-      // Close modal and let parent refresh
-      onClose();
-    } catch (err) {
-      console.error("Support error:", err);
-      alert("Something went wrong");
+      toast.success(
+        "Joined as support 🤝",
+        "You're now part of the rescue team.",
+      );
+      onSuccess ? onSuccess() : onClose();
+    } catch {
+      toast.error("Something went wrong", "Please check your connection.");
     } finally {
       setLoading(false);
     }
@@ -88,7 +82,6 @@ export default function VolunteerReportDetailsModal({ report, onClose }) {
   return (
     <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-6">
       <div className="bg-white w-full max-w-3xl rounded-2xl overflow-hidden shadow-xl relative">
-        {/* Close */}
         <button
           onClick={onClose}
           className="absolute top-4 right-4 bg-white rounded-full p-2 shadow"
@@ -96,14 +89,12 @@ export default function VolunteerReportDetailsModal({ report, onClose }) {
           ✕
         </button>
 
-        {/* Image */}
         <img
           src={report.imageUrl}
           alt=""
           className="w-full h-80 object-cover"
         />
 
-        {/* Badges */}
         <div className="absolute top-6 left-6 flex gap-3">
           <span className="px-4 py-1 bg-black/50 text-white rounded-full text-sm">
             {report.severity}
@@ -113,10 +104,8 @@ export default function VolunteerReportDetailsModal({ report, onClose }) {
           </span>
         </div>
 
-        {/* Info */}
         <div className="p-6">
           <p className="text-gray-600">📍 {report.location?.address}</p>
-
           <p className="mt-4 text-gray-700">{report.description}</p>
 
           <a
@@ -127,13 +116,12 @@ export default function VolunteerReportDetailsModal({ report, onClose }) {
           >
             Open in Google Maps
           </a>
-          {/* Volunteer Info */}
+
           <div className="mt-4 space-y-2">
             <p className="text-sm text-gray-700">
               <strong>Lead Volunteer:</strong>{" "}
               {report.leadVolunteer?.name || "Not Assigned"}
             </p>
-
             <p className="text-sm text-gray-700">
               <strong>Support Volunteers:</strong>{" "}
               {report.supportVolunteers?.length > 0
@@ -141,9 +129,9 @@ export default function VolunteerReportDetailsModal({ report, onClose }) {
                 : "None"}
             </p>
           </div>
+
           {report.status !== "Rescued" && (
             <div className="flex gap-4 mt-6">
-              {/* Lead Button */}
               {!report.leadVolunteer ? (
                 <button
                   disabled={loading}
@@ -161,7 +149,6 @@ export default function VolunteerReportDetailsModal({ report, onClose }) {
                 </button>
               )}
 
-              {/* Support Button */}
               {report.supportVolunteers?.length >= 5 ? (
                 <button
                   disabled

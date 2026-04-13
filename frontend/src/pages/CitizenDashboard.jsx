@@ -4,7 +4,9 @@ import gsap from "gsap";
 import SpotStrayModal from "../components/SpotStrayModal";
 import ReportDetailsModal from "../components/ReportDetailsModal";
 import HamburgerMenu from "../components/HamburgerMenu";
+import DashboardNav from "../components/DashboardNav";
 import DashboardFooter from "../components/DashboardFooter";
+import { useToast } from "../components/Toast";
 import { createPortal } from "react-dom";
 
 const STATUS_COLOR = {
@@ -32,11 +34,12 @@ const AnimatedNumber = ({ value }) => {
 };
 
 export default function CitizenDashboard() {
+  const toast = useToast();
   const [reports, setReports] = useState([]);
   const [openModal, setOpenModal] = useState(false);
   const [selectedReport, setSelectedReport] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState("my"); // "my"
+  const [activeTab, setActiveTab] = useState("my");
   const user = JSON.parse(localStorage.getItem("user") || "{}");
 
   const fetchReports = async () => {
@@ -48,8 +51,11 @@ export default function CitizenDashboard() {
       });
       const data = await res.json();
       setReports(Array.isArray(data) ? data : []);
-    } catch (err) {
-      console.error("Failed to fetch reports", err);
+    } catch {
+      toast.error(
+        "Failed to load reports",
+        "Please check your connection and try again.",
+      );
     }
   };
 
@@ -87,58 +93,21 @@ export default function CitizenDashboard() {
   ];
 
   const hamburgerLinks = [
-    {
-      label: "Report a Stray",
-      icon: "➕",
-      onClick: () => setOpenModal(true),
-    },
-    {
-      label: "My Reports",
-      icon: "📋",
-      onClick: () => setActiveTab("my"),
-    },
+    { label: "Report a Stray", icon: "➕", onClick: () => setOpenModal(true) },
+    { label: "My Reports", icon: "📋", onClick: () => setActiveTab("my") },
   ];
 
   return (
-    <div className="min-h-screen bg-[#FDF6F0] flex flex-col">
-      {/* ── Top Nav ── */}
-      <header className="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-orange-100 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <span className="text-2xl">🐾</span>
-            <div>
-              <h1 className="text-lg font-bold text-[#A14100] leading-tight">
-                PawConnect
-              </h1>
-              <p className="text-[10px] text-gray-400 leading-none">
-                Citizen Dashboard
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => setOpenModal(true)}
-              className="hidden sm:flex items-center gap-2 bg-[#A14100] text-white
-                         px-4 py-2 rounded-xl text-sm font-semibold
-                         hover:bg-[#8f3900] transition active:scale-95"
-            >
-              <span>➕</span> Report Stray
-            </button>
-
-            {/* Hamburger */}
-            <button
-              onClick={() => setMenuOpen(true)}
-              aria-label="Open menu"
-              className="flex flex-col gap-1.5 p-2 rounded-xl hover:bg-orange-50 transition"
-            >
-              <span className="block w-5 h-0.5 bg-[#A14100] rounded" />
-              <span className="block w-5 h-0.5 bg-[#A14100] rounded" />
-              <span className="block w-5 h-0.5 bg-[#A14100] rounded" />
-            </button>
-          </div>
-        </div>
-      </header>
+    <div className="min-h-screen bg-[#FFF7F0] flex flex-col">
+      {/* ── Nav (fix #9) ── */}
+      <DashboardNav
+        role="Citizen"
+        userName={user.name}
+        userAvatar={user.avatar || null}
+        actionLabel="➕ Report Stray"
+        onAction={() => setOpenModal(true)}
+        onMenuClick={() => setMenuOpen(true)}
+      />
 
       <HamburgerMenu
         open={menuOpen}
@@ -149,7 +118,7 @@ export default function CitizenDashboard() {
         userAvatar={user.avatar || null}
       />
 
-      {/* ── Hero banner ── */}
+      {/* Hero banner */}
       <div className="bg-gradient-to-r from-[#A14100] to-[#EA6A00] px-6 py-8">
         <div className="max-w-7xl mx-auto">
           <h2 className="text-2xl sm:text-3xl font-bold text-white">
@@ -161,18 +130,18 @@ export default function CitizenDashboard() {
         </div>
       </div>
 
-      {/* ── Stat cards ── */}
+      {/* Stat cards */}
       <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 -mt-5">
         <div className="grid grid-cols-3 gap-3 sm:gap-4">
           {stats.map((s, i) => (
             <div
               key={i}
               className="citizen-card bg-white rounded-2xl shadow-sm border border-orange-100
-                            p-4 flex flex-col items-center text-center"
+                         p-4 flex flex-col items-center text-center"
             >
               <div
                 className={`w-10 h-10 rounded-xl bg-gradient-to-br ${s.color}
-                              flex items-center justify-center text-xl mb-2`}
+                               flex items-center justify-center text-xl mb-2`}
               >
                 {s.icon}
               </div>
@@ -185,9 +154,8 @@ export default function CitizenDashboard() {
         </div>
       </div>
 
-      {/* ── Main content ── */}
+      {/* Main content */}
       <main className="max-w-7xl mx-auto w-full px-4 sm:px-6 py-6 flex-1">
-        {/* Tab bar */}
         <div className="flex items-center justify-between mb-5">
           <div className="flex gap-2">
             <button
@@ -202,18 +170,14 @@ export default function CitizenDashboard() {
               My Reports
             </button>
           </div>
-
-          {/* Mobile report button */}
           <button
             onClick={() => setOpenModal(true)}
-            className="sm:hidden bg-[#A14100] text-white px-3 py-2 rounded-xl
-                       text-sm font-semibold active:scale-95 transition"
+            className="sm:hidden bg-[#A14100] text-white px-3 py-2 rounded-xl text-sm font-semibold active:scale-95 transition"
           >
             ➕ Report
           </button>
         </div>
 
-        {/* Reports grid */}
         {reports.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-center">
             <div className="text-6xl mb-4">🐾</div>
@@ -226,8 +190,7 @@ export default function CitizenDashboard() {
             </p>
             <button
               onClick={() => setOpenModal(true)}
-              className="bg-[#A14100] text-white px-6 py-3 rounded-xl font-semibold
-                         hover:bg-[#8f3900] transition"
+              className="bg-[#A14100] text-white px-6 py-3 rounded-xl font-semibold hover:bg-[#8f3900] transition"
             >
               Report a Stray
             </button>
@@ -252,8 +215,7 @@ export default function CitizenDashboard() {
                     />
                     <span
                       className={`absolute top-3 left-3 flex items-center gap-1.5
-                                      text-xs font-semibold px-2.5 py-1 rounded-full
-                                      ${sc.bg} ${sc.text}`}
+                                     text-xs font-semibold px-2.5 py-1 rounded-full ${sc.bg} ${sc.text}`}
                     >
                       <span className={`w-1.5 h-1.5 rounded-full ${sc.dot}`} />
                       {r.status}
