@@ -1,7 +1,8 @@
 // frontend/src/components/admin/AdminVolunteers.jsx
 import React, { useState, useEffect, useCallback } from "react";
 
-const API = "${API_BASE_URL}/api/admin";
+import API_BASE_URL from "../../config/api";
+const API = `${API_BASE_URL}/api/admin`;
 
 function Avatar({ name, avatar, size = "w-9 h-9" }) {
   if (avatar) {

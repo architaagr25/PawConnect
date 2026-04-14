@@ -42,7 +42,7 @@ const MyAdoptionRequests = () => {
 
   const loadRequests = async () => {
     try {
-      const res = await axios.get("${API_BASE_URL}/api/adoption/my", {
+      const res = await axios.get(`${API_BASE_URL}/api/adoption/my`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       setRequests(res.data);

@@ -1,8 +1,8 @@
 // frontend/src/components/admin/AdminSettings.jsx
 import React, { useState, useEffect } from "react";
 
-const API = "${API_BASE_URL}/api/admin";
-
+import API_BASE_URL from "../../config/api";
+const API = `${API_BASE_URL}/api/admin`;
 const Section = ({ title, description, children }) => (
   <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
     <div className="px-6 py-4 border-b border-gray-50">

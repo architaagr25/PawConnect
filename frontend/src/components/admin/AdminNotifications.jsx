@@ -1,7 +1,8 @@
 // frontend/src/components/admin/AdminNotifications.jsx
 import React, { useState, useEffect, useCallback } from "react";
 
-const API = "${API_BASE_URL}/api/admin";
+import API_BASE_URL from "../../config/api";
+const API = `${API_BASE_URL}/api/admin`;
 
 const TYPE_STYLE = {
   urgent: { bg: "bg-red-50", border: "border-red-200", dot: "bg-red-500" },

@@ -1,7 +1,7 @@
 // frontend/src/pages/login.jsx
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-
+import API_BASE_URL from "../../config/api";
 const Login = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -18,7 +18,7 @@ const Login = () => {
     try {
       setLoading(true);
 
-      const response = await fetch("${API_BASE_URL}/api/auth/login", {
+      const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
@@ -52,7 +52,7 @@ const Login = () => {
 
       // For non-admin: check maintenance mode first
       try {
-        const settingsRes = await fetch("${API_BASE_URL}/api/admin/settings");
+        const settingsRes = await fetch(`${API_BASE_URL}/api/admin/settings`);
         const settings = await settingsRes.json();
         if (settings.maintenanceMode) {
           setTimeout(() => navigate("/maintenance"), 1000);

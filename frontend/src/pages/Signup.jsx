@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-
+import API_BASE_URL from "../../config/api";
 const Signup = () => {
   const [formData, setFormData] = useState({
     name: "",
@@ -31,7 +31,7 @@ const Signup = () => {
     try {
       setLoading(true);
 
-      const response = await fetch("${API_BASE_URL}/api/auth/signup", {
+      const response = await fetch(`${API_BASE_URL}/api/auth/signup`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

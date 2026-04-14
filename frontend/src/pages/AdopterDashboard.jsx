@@ -5,7 +5,7 @@ import MyAdoptionRequests from "../components/MyAdoptionRequests";
 import DashboardNav from "../components/DashboardNav";
 import DashboardFooter from "../components/DashboardFooter";
 import { useToast } from "../components/Toast";
-
+import API_BASE_URL from "../../config/api";
 const presetAvatars = [
   "/images/avatar1.jpg",
   "/images/avatar2.jpg",
@@ -59,7 +59,7 @@ export default function AdopterDashboard() {
   const fetchDocuments = async () => {
     try {
       const token = localStorage.getItem("token");
-      const res = await axios.get("${API_BASE_URL}/api/adopter/documents", {
+      const res = await axios.get(`${API_BASE_URL}/api/adopter/documents`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       setIdProofUrl(res.data.idProofUrl);
@@ -72,7 +72,7 @@ export default function AdopterDashboard() {
   const fetchMyRequests = async () => {
     try {
       const token = localStorage.getItem("token");
-      const res = await axios.get("${API_BASE_URL}/api/adoption/my", {
+      const res = await axios.get(`${API_BASE_URL}/api/adoption/my`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       setMyRequests(res.data);
@@ -99,7 +99,7 @@ export default function AdopterDashboard() {
     try {
       const token = localStorage.getItem("token");
       await axios.put(
-        "${API_BASE_URL}/api/adopter/update-avatar",
+        `${API_BASE_URL}/api/adopter/update-avatar`,
         { avatar: img },
         {
           headers: { Authorization: `Bearer ${token}` },
@@ -121,7 +121,7 @@ export default function AdopterDashboard() {
     formData.append("uploadType", type);
     try {
       await axios.post(
-        "${API_BASE_URL}/api/adopter/upload-documents",
+        `${API_BASE_URL}/api/adopter/upload-documents`,
         formData,
         {
           headers: {
@@ -147,7 +147,7 @@ export default function AdopterDashboard() {
   const handleDeleteId = async () => {
     try {
       const token = localStorage.getItem("token");
-      await axios.delete("${API_BASE_URL}/api/adopter/delete-idproof", {
+      await axios.delete(`${API_BASE_URL}/api/adopter/delete-idproof`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       setIdProofUrl(null);
@@ -164,7 +164,7 @@ export default function AdopterDashboard() {
       const token = localStorage.getItem("token");
       const formData = new FormData();
       formData.append("file", e.target.files[0]);
-      await axios.put("${API_BASE_URL}/api/adopter/replace-idproof", formData, {
+      await axios.put(`${API_BASE_URL}/api/adopter/replace-idproof`, formData, {
         headers: {
           Authorization: `Bearer ${token}`,
           "Content-Type": "multipart/form-data",
@@ -181,7 +181,7 @@ export default function AdopterDashboard() {
   const handleDeleteHome = async (photo) => {
     try {
       const token = localStorage.getItem("token");
-      await axios.delete("${API_BASE_URL}/api/adopter/delete-homephoto", {
+      await axios.delete(`${API_BASE_URL}/api/adopter/delete-homephoto`, {
         headers: { Authorization: `Bearer ${token}` },
         data: { photoUrl: photo },
       });
@@ -200,7 +200,7 @@ export default function AdopterDashboard() {
       formData.append("file", e.target.files[0]);
       formData.append("oldPhoto", selectedHomePhoto);
       await axios.put(
-        "${API_BASE_URL}/api/adopter/replace-homephoto",
+        `${API_BASE_URL}/api/adopter/replace-homephoto`,
         formData,
         {
           headers: {
@@ -616,7 +616,7 @@ function AdoptionReports({ toast }) {
   const fetchReports = async () => {
     try {
       const token = localStorage.getItem("token");
-      const res = await axios.get("${API_BASE_URL}/api/reports/for-adoption", {
+      const res = await axios.get(`${API_BASE_URL}/api/reports/for-adoption`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       setReports(res.data);
@@ -628,7 +628,7 @@ function AdoptionReports({ toast }) {
   const fetchMyRequests = async () => {
     try {
       const token = localStorage.getItem("token");
-      const res = await axios.get("${API_BASE_URL}/api/adoption/my", {
+      const res = await axios.get(`${API_BASE_URL}/api/adoption/my`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       setMyRequests(res.data);

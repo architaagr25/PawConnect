@@ -1,8 +1,8 @@
 // frontend/src/components/admin/AdminAllReports.jsx
 import React, { useState, useEffect, useCallback } from "react";
 
-const API = "${API_BASE_URL}/api/admin";
-
+import API_BASE_URL from "../../config/api";
+const API = `${API_BASE_URL}/api/admin`;
 const STATUS_BADGE = {
   Pending: "bg-yellow-100 text-yellow-700",
   Assigned: "bg-blue-100   text-blue-700",

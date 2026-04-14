@@ -10,7 +10,7 @@ import DashboardFooter from "../components/DashboardFooter";
 import AdoptionChatModal from "../components/AdoptionChatModal";
 import LocationFilter from "../components/LocationFilter";
 import { useToast } from "../components/Toast";
-
+import API_BASE_URL from "../../config/api";
 const STATUS_CONFIG = {
   Pending: {
     bg: "bg-[#FEF3C7]",
@@ -206,7 +206,7 @@ export default function VolunteerDashboard() {
 
   const fetchReports = async () => {
     try {
-      const res = await fetch("${API_BASE_URL}/api/reports/all", {
+      const res = await fetch(`${API_BASE_URL}/api/reports/all`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();
@@ -218,7 +218,7 @@ export default function VolunteerDashboard() {
 
   const fetchMyCases = async () => {
     try {
-      const res = await fetch("${API_BASE_URL}/api/volunteer/my-cases", {
+      const res = await fetch(`${API_BASE_URL}/api/volunteer/my-cases`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();
@@ -228,7 +228,7 @@ export default function VolunteerDashboard() {
 
   const fetchAdoptionNotifications = useCallback(async () => {
     try {
-      const res = await fetch("${API_BASE_URL}/api/chat/my-adoption-chats", {
+      const res = await fetch(`${API_BASE_URL}/api/chat/my-adoption-chats`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!res.ok) return;

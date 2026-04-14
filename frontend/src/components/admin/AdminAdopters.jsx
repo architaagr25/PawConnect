@@ -1,7 +1,7 @@
 // frontend/src/components/admin/AdminAdopters.jsx
 import React, { useState, useEffect, useCallback } from "react";
-
-const API = "${API_BASE_URL}/api/admin";
+import API_BASE_URL from "../../config/api";
+const API = `${API_BASE_URL}/api/admin`;
 
 const STATUS_STYLE = {
   Pending: "bg-yellow-100 text-yellow-700",

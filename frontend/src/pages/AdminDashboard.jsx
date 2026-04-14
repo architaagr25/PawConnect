@@ -16,7 +16,7 @@ import AdminChatMonitor from "../components/admin/AdminChatMonitor";
 import AdminSettings from "../components/admin/AdminSettings";
 import AdminNotifications from "../components/admin/AdminNotifications";
 import { useAdminData } from "../hooks/useAdminData";
-
+import API_BASE_URL from "../../config/api";
 const TABS = [
   { key: "overview", label: "📊 Overview" },
   { key: "reports", label: "🐾 All Reports" },
@@ -82,7 +82,7 @@ export default function AdminDashboard() {
   useEffect(() => {
     const fetchCount = async () => {
       try {
-        const res = await fetch("${API_BASE_URL}/api/admin/notifications", {
+        const res = await fetch(`${API_BASE_URL}/api/admin/notifications`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         const data = await res.json();
