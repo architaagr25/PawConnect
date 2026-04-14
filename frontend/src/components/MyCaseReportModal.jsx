@@ -204,7 +204,8 @@ export default function MyCaseReportModal({
   const [selectedApplication, setSelectedApplication] = useState(null);
   const [actionLoading, setActionLoading] = useState(null);
   const messagesEndRef = useRef(null);
-
+  const token = localStorage.getItem("token");
+  const user = JSON.parse(localStorage.getItem("user") || "{}");
   useEffect(() => {
     if (openChatInitially) setShowChat(true);
   }, [openChatInitially]);

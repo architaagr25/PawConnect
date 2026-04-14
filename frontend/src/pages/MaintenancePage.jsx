@@ -1,6 +1,6 @@
 // frontend/src/pages/MaintenancePage.jsx
 import React, { useEffect, useState } from "react";
-
+import API_BASE_URL from "../config/api";
 export default function MaintenancePage() {
   const [message, setMessage] = useState(
     "PawConnect is currently undergoing scheduled maintenance. We'll be back shortly!",

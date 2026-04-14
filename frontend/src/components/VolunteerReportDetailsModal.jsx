@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { useToast } from "./Toast";
-import API_BASE_URL from "../../config/api";
+import API_BASE_URL from "../config/api";
 export default function VolunteerReportDetailsModal({
   report,
   onClose,
