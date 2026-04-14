@@ -3,12 +3,12 @@ import React, { useEffect, useState } from "react";
 
 export default function MaintenancePage() {
   const [message, setMessage] = useState(
-    "PawConnect is currently undergoing scheduled maintenance. We'll be back shortly!"
+    "PawConnect is currently undergoing scheduled maintenance. We'll be back shortly!",
   );
 
   useEffect(() => {
     // Fetch the custom maintenance message from backend
-    fetch("http://localhost:5000/api/admin/settings")
+    fetch("${API_BASE_URL}/api/admin/settings")
       .then((r) => r.json())
       .then((data) => {
         if (data.maintenanceMessage) setMessage(data.maintenanceMessage);
@@ -17,8 +17,10 @@ export default function MaintenancePage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#FFF7D1] via-[#FFECC8] to-[#FFD09B]
-                    flex items-center justify-center p-6">
+    <div
+      className="min-h-screen bg-gradient-to-br from-[#FFF7D1] via-[#FFECC8] to-[#FFD09B]
+                    flex items-center justify-center p-6"
+    >
       <div className="bg-white rounded-3xl shadow-2xl p-10 max-w-md w-full text-center">
         {/* Animated paw */}
         <div className="text-7xl mb-6 animate-bounce">🐾</div>
@@ -47,7 +49,10 @@ export default function MaintenancePage() {
         <div className="mt-6 pt-6 border-t border-gray-100">
           <p className="text-xs text-gray-400">
             If you are an admin,{" "}
-            <a href="/login" className="text-[#8B4C2F] font-semibold hover:underline">
+            <a
+              href="/login"
+              className="text-[#8B4C2F] font-semibold hover:underline"
+            >
               click here to sign in
             </a>
           </p>

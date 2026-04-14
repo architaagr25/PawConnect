@@ -1,7 +1,7 @@
 // frontend/src/components/admin/AdminVolunteers.jsx
 import React, { useState, useEffect, useCallback } from "react";
 
-const API = "http://localhost:5000/api/admin";
+const API = "${API_BASE_URL}/api/admin";
 
 function Avatar({ name, avatar, size = "w-9 h-9" }) {
   if (avatar) {
@@ -42,16 +42,16 @@ function SkeletonRow() {
 }
 
 export default function AdminVolunteers() {
-  const [volunteers,    setVolunteers]    = useState([]);
-  const [total,         setTotal]         = useState(0);
-  const [pages,         setPages]         = useState(1);
-  const [page,          setPage]          = useState(1);
-  const [loading,       setLoading]       = useState(true);
-  const [error,         setError]         = useState(null);
-  const [search,        setSearch]        = useState("");
-  const [statusFilter,  setStatusFilter]  = useState("all");
-  const [actionId,      setActionId]      = useState(null);
-  const [confirm,       setConfirm]       = useState(null); // { id, action }
+  const [volunteers, setVolunteers] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [pages, setPages] = useState(1);
+  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [actionId, setActionId] = useState(null);
+  const [confirm, setConfirm] = useState(null); // { id, action }
 
   const token = localStorage.getItem("token");
 
@@ -60,10 +60,10 @@ export default function AdminVolunteers() {
     setError(null);
     try {
       const params = new URLSearchParams({ page, limit: 15 });
-      if (search)               params.set("search", search);
+      if (search) params.set("search", search);
       if (statusFilter !== "all") params.set("status", statusFilter);
 
-      const res  = await fetch(`${API}/volunteers?${params}`, {
+      const res = await fetch(`${API}/volunteers?${params}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
 
@@ -84,14 +84,18 @@ export default function AdminVolunteers() {
     }
   }, [page, search, statusFilter, token]);
 
-  useEffect(() => { fetchVolunteers(); }, [fetchVolunteers]);
-  useEffect(() => { setPage(1); }, [search, statusFilter]);
+  useEffect(() => {
+    fetchVolunteers();
+  }, [fetchVolunteers]);
+  useEffect(() => {
+    setPage(1);
+  }, [search, statusFilter]);
 
   const handleAction = async (id, action) => {
     setActionId(id);
     try {
       const res = await fetch(`${API}/volunteers/${id}/${action}`, {
-        method:  "PATCH",
+        method: "PATCH",
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!res.ok) throw new Error("Action failed");
@@ -142,7 +146,12 @@ export default function AdminVolunteers() {
       {error && (
         <div className="mx-5 my-3 p-3 bg-red-50 border border-red-200 rounded-xl text-red-600 text-sm">
           ⚠️ {error}
-          <button onClick={fetchVolunteers} className="ml-3 font-semibold underline">Retry</button>
+          <button
+            onClick={fetchVolunteers}
+            className="ml-3 font-semibold underline"
+          >
+            Retry
+          </button>
         </div>
       )}
 
@@ -151,8 +160,20 @@ export default function AdminVolunteers() {
         <table className="w-full text-sm min-w-[780px]">
           <thead>
             <tr className="bg-[#fdf8f7] text-left">
-              {["Volunteer", "Email", "Role in DB", "Cases", "Active", "Completed", "Status", "Action"].map((h) => (
-                <th key={h} className="px-4 py-3 text-xs font-bold text-gray-400 uppercase tracking-wide">
+              {[
+                "Volunteer",
+                "Email",
+                "Role in DB",
+                "Cases",
+                "Active",
+                "Completed",
+                "Status",
+                "Action",
+              ].map((h) => (
+                <th
+                  key={h}
+                  className="px-4 py-3 text-xs font-bold text-gray-400 uppercase tracking-wide"
+                >
                   {h}
                 </th>
               ))}
@@ -163,7 +184,10 @@ export default function AdminVolunteers() {
               [1, 2, 3, 4, 5].map((i) => <SkeletonRow key={i} />)
             ) : volunteers.length === 0 ? (
               <tr>
-                <td colSpan={8} className="px-5 py-12 text-center text-gray-400">
+                <td
+                  colSpan={8}
+                  className="px-5 py-12 text-center text-gray-400"
+                >
                   No volunteers found
                 </td>
               </tr>
@@ -179,12 +203,14 @@ export default function AdminVolunteers() {
                     <div className="flex items-center gap-2.5">
                       <Avatar name={v.name} avatar={v.avatar} />
                       <div>
-                        <p className="font-semibold text-gray-700 leading-tight">{v.name}</p>
+                        <p className="font-semibold text-gray-700 leading-tight">
+                          {v.name}
+                        </p>
                         <p className="text-[11px] text-gray-400">
                           Joined{" "}
                           {new Date(v.createdAt).toLocaleDateString("en-US", {
                             month: "short",
-                            year:  "numeric",
+                            year: "numeric",
                           })}
                         </p>
                       </div>
@@ -196,27 +222,37 @@ export default function AdminVolunteers() {
 
                   {/* Role stored in DB */}
                   <td className="px-4 py-3">
-                    <span className={`text-xs font-semibold px-2 py-0.5 rounded-full
-                      ${v.role === "Volunteer" || v.role === "volunteer"
+                    <span
+                      className={`text-xs font-semibold px-2 py-0.5 rounded-full
+                      ${
+                        v.role === "Volunteer" || v.role === "volunteer"
                           ? "bg-purple-100 text-purple-700"
-                          : "bg-orange-100 text-orange-600"}`}>
+                          : "bg-orange-100 text-orange-600"
+                      }`}
+                    >
                       {v.role || "no role"}
                     </span>
                   </td>
 
                   {/* Cases */}
-                  <td className="px-4 py-3 text-center font-bold text-gray-700">{v.totalCases}</td>
+                  <td className="px-4 py-3 text-center font-bold text-gray-700">
+                    {v.totalCases}
+                  </td>
 
                   {/* Active */}
                   <td className="px-4 py-3 text-center">
-                    <span className={`font-semibold ${v.activeCases > 0 ? "text-blue-500" : "text-gray-300"}`}>
+                    <span
+                      className={`font-semibold ${v.activeCases > 0 ? "text-blue-500" : "text-gray-300"}`}
+                    >
                       {v.activeCases}
                     </span>
                   </td>
 
                   {/* Completed */}
                   <td className="px-4 py-3 text-center">
-                    <span className={`font-semibold ${v.completedCases > 0 ? "text-green-500" : "text-gray-300"}`}>
+                    <span
+                      className={`font-semibold ${v.completedCases > 0 ? "text-green-500" : "text-gray-300"}`}
+                    >
                       {v.completedCases}
                     </span>
                   </td>
@@ -231,7 +267,9 @@ export default function AdminVolunteers() {
                         {v.blockedAt && (
                           <p className="text-[10px] text-gray-400 mt-0.5">
                             {new Date(v.blockedAt).toLocaleDateString("en-US", {
-                              month: "short", day: "numeric", year: "numeric",
+                              month: "short",
+                              day: "numeric",
+                              year: "numeric",
                             })}
                           </p>
                         )}
@@ -254,9 +292,11 @@ export default function AdminVolunteers() {
                           onClick={() => handleAction(v._id, confirm.action)}
                           disabled={actionId === v._id}
                           className={`text-xs px-2.5 py-1 rounded-lg font-semibold text-white disabled:opacity-50
-                            ${confirm.action === "block"
+                            ${
+                              confirm.action === "block"
                                 ? "bg-red-500 hover:bg-red-600"
-                                : "bg-green-500 hover:bg-green-600"}`}
+                                : "bg-green-500 hover:bg-green-600"
+                            }`}
                         >
                           {actionId === v._id ? "…" : "Yes"}
                         </button>
@@ -269,7 +309,9 @@ export default function AdminVolunteers() {
                       </div>
                     ) : v.isBlocked ? (
                       <button
-                        onClick={() => setConfirm({ id: v._id, action: "unblock" })}
+                        onClick={() =>
+                          setConfirm({ id: v._id, action: "unblock" })
+                        }
                         className="text-xs bg-green-50 text-green-600 border border-green-200
                                    px-3 py-1.5 rounded-lg hover:bg-green-100 font-semibold transition"
                       >
@@ -277,7 +319,9 @@ export default function AdminVolunteers() {
                       </button>
                     ) : (
                       <button
-                        onClick={() => setConfirm({ id: v._id, action: "block" })}
+                        onClick={() =>
+                          setConfirm({ id: v._id, action: "block" })
+                        }
                         className="text-xs bg-red-50 text-red-500 border border-red-200
                                    px-3 py-1.5 rounded-lg hover:bg-red-100 font-semibold transition"
                       >

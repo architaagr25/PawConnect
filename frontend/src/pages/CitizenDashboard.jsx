@@ -59,7 +59,7 @@ export default function CitizenDashboard() {
     try {
       const token = localStorage.getItem("token");
       if (!token) return;
-      const res = await fetch("http://localhost:5000/api/reports/my", {
+      const res = await fetch("${API_BASE_URL}/api/reports/my", {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();

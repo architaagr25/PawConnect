@@ -38,7 +38,7 @@ export default function VolunteerReportDetailsModal({
     try {
       setLoading(true);
       const res = await fetch(
-        `http://localhost:5000/api/volunteer/lead/${report._id}`,
+        `${API_BASE_URL}/api/volunteer/lead/${report._id}`,
         {
           method: "POST",
           headers: { Authorization: `Bearer ${token}` },
@@ -72,7 +72,7 @@ export default function VolunteerReportDetailsModal({
     try {
       setLoading(true);
       const res = await fetch(
-        `http://localhost:5000/api/volunteer/support/${report._id}`,
+        `${API_BASE_URL}/api/volunteer/support/${report._id}`,
         {
           method: "POST",
           headers: { Authorization: `Bearer ${token}` },

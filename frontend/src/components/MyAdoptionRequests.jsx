@@ -3,6 +3,7 @@ import axios from "axios";
 import ApplicationModal from "./ApplicationModal";
 import ReportDetailsModal from "./ReportDetailsModal";
 import AdoptionChatModal from "./AdoptionChatModal";
+import API_BASE_URL from "../config/api";
 
 const STATUS_CONFIG = {
   Pending: {
@@ -41,7 +42,7 @@ const MyAdoptionRequests = () => {
 
   const loadRequests = async () => {
     try {
-      const res = await axios.get("http://localhost:5000/api/adoption/my", {
+      const res = await axios.get("${API_BASE_URL}/api/adoption/my", {
         headers: { Authorization: `Bearer ${token}` },
       });
       setRequests(res.data);
@@ -66,7 +67,7 @@ const MyAdoptionRequests = () => {
     setConfirming(appId);
     try {
       const res = await fetch(
-        `http://localhost:5000/api/adoption/${appId}/adopter-confirm`,
+        `${API_BASE_URL}/api/adoption/${appId}/adopter-confirm`,
         {
           method: "PATCH",
           headers: { Authorization: `Bearer ${token}` },

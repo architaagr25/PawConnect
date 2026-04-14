@@ -7,7 +7,7 @@ import gsap from "gsap";
    Fetches real stats, smooth scroll nav, animated sections
 ───────────────────────────────────────────────────────────────── */
 
-const API = "http://localhost:5000";
+const API = API_BASE_URL;
 
 // ── Animated counter ──────────────────────────────────────────────
 function Counter({ target, suffix = "" }) {
@@ -49,7 +49,12 @@ function PawIcon({ className = "" }) {
 
 export default function LandingPage() {
   const navigate = useNavigate();
-  const [stats, setStats] = useState({ animals: 0, rescued: 0, volunteers: 0, adoptions: 0 });
+  const [stats, setStats] = useState({
+    animals: 0,
+    rescued: 0,
+    volunteers: 0,
+    adoptions: 0,
+  });
   const [recentAnimals, setRecentAnimals] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -85,14 +90,20 @@ export default function LandingPage() {
           ? allReports.filter((r) => r.status === "Rescued").length
           : 0;
         const volunteers = Array.isArray(allReports)
-          ? [...new Set(allReports.map((r) => r.leadVolunteer?._id).filter(Boolean))].length
+          ? [
+              ...new Set(
+                allReports.map((r) => r.leadVolunteer?._id).filter(Boolean),
+              ),
+            ].length
           : 0;
 
         setStats({
           animals: Array.isArray(allReports) ? allReports.length : 0,
           rescued,
           volunteers: Math.max(volunteers, 12),
-          adoptions: Array.isArray(adoptionReports) ? adoptionReports.length : 0,
+          adoptions: Array.isArray(adoptionReports)
+            ? adoptionReports.length
+            : 0,
         });
 
         if (Array.isArray(allReports)) {
@@ -113,14 +124,21 @@ export default function LandingPage() {
     gsap.fromTo(
       navRef.current,
       { y: -80, opacity: 0 },
-      { y: 0, opacity: 1, duration: 0.8, ease: "power3.out" }
+      { y: 0, opacity: 1, duration: 0.8, ease: "power3.out" },
     );
 
     // Hero text stagger
     gsap.fromTo(
       ".hero-line",
       { y: 60, opacity: 0 },
-      { y: 0, opacity: 1, duration: 1, stagger: 0.18, ease: "power3.out", delay: 0.3 }
+      {
+        y: 0,
+        opacity: 1,
+        duration: 1,
+        stagger: 0.18,
+        ease: "power3.out",
+        delay: 0.3,
+      },
     );
 
     // Floating paw decorations
@@ -145,13 +163,19 @@ export default function LandingPage() {
             gsap.fromTo(
               entry.target.querySelectorAll(".reveal"),
               { y: 40, opacity: 0 },
-              { y: 0, opacity: 1, duration: 0.8, stagger: 0.12, ease: "power2.out" }
+              {
+                y: 0,
+                opacity: 1,
+                duration: 0.8,
+                stagger: 0.12,
+                ease: "power2.out",
+              },
             );
             observer.unobserve(entry.target);
           }
         });
       },
-      { threshold: 0.15 }
+      { threshold: 0.15 },
     );
 
     [aboutRef, featuresRef, statsRef, mapRef].forEach((ref) => {
@@ -585,17 +609,35 @@ export default function LandingPage() {
       <div className="landing-root">
         {/* ── NAVBAR ── */}
         <nav ref={navRef} className="lp-nav">
-          <div className="lp-logo" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>
+          <div
+            className="lp-logo"
+            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          >
             <PawIcon />
             PawConnect
           </div>
           <div className="lp-nav-links">
-            <button className="lp-nav-link" onClick={() => scrollTo(aboutRef)}>About</button>
-            <button className="lp-nav-link" onClick={() => scrollTo(featuresRef)}>Features</button>
-            <button className="lp-nav-link" onClick={() => scrollTo(statsRef)}>Impact</button>
-            <button className="lp-nav-link" onClick={() => scrollTo(mapRef)}>Community</button>
-            <button className="lp-nav-link" onClick={() => navigate("/login")}>Login</button>
-            <button className="lp-nav-cta" onClick={() => navigate("/signup")}>Sign Up</button>
+            <button className="lp-nav-link" onClick={() => scrollTo(aboutRef)}>
+              About
+            </button>
+            <button
+              className="lp-nav-link"
+              onClick={() => scrollTo(featuresRef)}
+            >
+              Features
+            </button>
+            <button className="lp-nav-link" onClick={() => scrollTo(statsRef)}>
+              Impact
+            </button>
+            <button className="lp-nav-link" onClick={() => scrollTo(mapRef)}>
+              Community
+            </button>
+            <button className="lp-nav-link" onClick={() => navigate("/login")}>
+              Login
+            </button>
+            <button className="lp-nav-cta" onClick={() => navigate("/signup")}>
+              Sign Up
+            </button>
           </div>
         </nav>
 
@@ -604,18 +646,22 @@ export default function LandingPage() {
           {/* Floating paw decorations */}
           {[
             { size: 120, top: "12%", left: "5%", rotate: -20 },
-            { size: 80,  top: "20%", right: "8%", rotate: 25 },
-            { size: 60,  bottom: "25%", left: "12%", rotate: 10 },
-            { size: 90,  bottom: "20%", right: "6%", rotate: -15 },
-            { size: 40,  top: "60%", left: "40%", rotate: 30 },
+            { size: 80, top: "20%", right: "8%", rotate: 25 },
+            { size: 60, bottom: "25%", left: "12%", rotate: 10 },
+            { size: 90, bottom: "20%", right: "6%", rotate: -15 },
+            { size: 40, top: "60%", left: "40%", rotate: 30 },
           ].map((p, i) => (
             <PawIcon
               key={i}
               ref={(el) => (floatingPaws.current[i] = el)}
               className="float-paw"
               style={{
-                width: p.size, height: p.size,
-                top: p.top, left: p.left, right: p.right, bottom: p.bottom,
+                width: p.size,
+                height: p.size,
+                top: p.top,
+                left: p.left,
+                right: p.right,
+                bottom: p.bottom,
                 transform: `rotate(${p.rotate}deg)`,
                 color: "#a14100",
               }}
@@ -639,20 +685,33 @@ export default function LandingPage() {
 
           <p className="hero-sub hero-line">
             Report stray animals, volunteer for rescues, and find your forever
-            companion — all in one warm community built for pets and their humans.
+            companion — all in one warm community built for pets and their
+            humans.
           </p>
 
           <div className="hero-actions hero-line">
             <button className="btn-primary" onClick={() => navigate("/signup")}>
               Get Started Free
             </button>
-            <button className="btn-secondary" onClick={() => scrollTo(aboutRef)}>
+            <button
+              className="btn-secondary"
+              onClick={() => scrollTo(aboutRef)}
+            >
               Learn How It Works ↓
             </button>
           </div>
 
           <div className="hero-scroll-hint">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
               <path d="M12 5v14M5 12l7 7 7-7" />
             </svg>
             SCROLL
@@ -669,7 +728,9 @@ export default function LandingPage() {
                   <img
                     src={r.imageUrl || "/images/happydog.png"}
                     alt={r.animalType}
-                    onError={(e) => { e.target.src = "/images/happydog.png"; }}
+                    onError={(e) => {
+                      e.target.src = "/images/happydog.png";
+                    }}
                   />
                   <div className="animal-card-body">
                     <div className="animal-card-type">{r.animalType}</div>
@@ -688,28 +749,38 @@ export default function LandingPage() {
         )}
 
         {/* ── ABOUT ── */}
-        <section id="about" ref={aboutRef} style={{ background: "#fef9f3", padding: "20px 0" }}>
+        <section
+          id="about"
+          ref={aboutRef}
+          style={{ background: "#fef9f3", padding: "20px 0" }}
+        >
           <div className="lp-about">
             <div className="about-visual reveal">
-              <PawIcon style={{ width: "70%", color: "#a14100", opacity: 0.15 }} />
+              <PawIcon
+                style={{ width: "70%", color: "#a14100", opacity: 0.15 }}
+              />
               <div className="about-visual-overlay" />
               <div className="about-visual-card">
                 <div className="avc-icon">🐕</div>
                 <div className="avc-text">
                   <strong>Every life matters</strong>
-                  Each report you submit connects a stray animal to a rescue volunteer within minutes.
+                  Each report you submit connects a stray animal to a rescue
+                  volunteer within minutes.
                 </div>
               </div>
             </div>
             <div>
               <p className="section-eyebrow reveal">About PawConnect</p>
               <h2 className="section-h2 reveal">
-                A platform built on<br />compassion & action
+                A platform built on
+                <br />
+                compassion & action
               </h2>
               <p className="section-body reveal">
-                PawConnect bridges the gap between citizens who spot stray animals,
-                volunteers ready to rescue them, and families looking to adopt.
-                Our real-time system ensures no animal gets left behind.
+                PawConnect bridges the gap between citizens who spot stray
+                animals, volunteers ready to rescue them, and families looking
+                to adopt. Our real-time system ensures no animal gets left
+                behind.
               </p>
               <div className="about-pills reveal">
                 <span className="pill">🏠 Adoption Ready</span>
@@ -725,16 +796,44 @@ export default function LandingPage() {
         <section id="features" ref={featuresRef} className="lp-features">
           <div className="features-header">
             <p className="section-eyebrow reveal">What We Offer</p>
-            <h2 className="section-h2 reveal">Everything you need,<br />in one place</h2>
+            <h2 className="section-h2 reveal">
+              Everything you need,
+              <br />
+              in one place
+            </h2>
           </div>
           <div className="features-grid">
             {[
-              { icon: "📸", title: "Report Strays Instantly", desc: "Snap a photo, pin the location, and submit a rescue report in under 60 seconds. Our system alerts nearby volunteers immediately." },
-              { icon: "🦺", title: "Volunteer Coordination", desc: "Volunteers take lead on rescues, form support teams, and chat in real-time through our integrated case management system." },
-              { icon: "🏡", title: "Adoption Portal", desc: "Rescued animals ready for forever homes are listed here. Apply to adopt and chat directly with the rescue volunteer." },
-              { icon: "💬", title: "Real-time Chat", desc: "Adopters and volunteers stay connected with built-in messaging. Coordinate handovers with dual-confirmation for safety." },
-              { icon: "🗺️", title: "Location Mapping", desc: "Every report is geo-tagged. View strays near you on a live map and respond to the ones closest to you." },
-              { icon: "📊", title: "Full Transparency", desc: "Track every rescue from report submission through treatment to final outcome. Citizens see live updates on their reports." },
+              {
+                icon: "📸",
+                title: "Report Strays Instantly",
+                desc: "Snap a photo, pin the location, and submit a rescue report in under 60 seconds. Our system alerts nearby volunteers immediately.",
+              },
+              {
+                icon: "🦺",
+                title: "Volunteer Coordination",
+                desc: "Volunteers take lead on rescues, form support teams, and chat in real-time through our integrated case management system.",
+              },
+              {
+                icon: "🏡",
+                title: "Adoption Portal",
+                desc: "Rescued animals ready for forever homes are listed here. Apply to adopt and chat directly with the rescue volunteer.",
+              },
+              {
+                icon: "💬",
+                title: "Real-time Chat",
+                desc: "Adopters and volunteers stay connected with built-in messaging. Coordinate handovers with dual-confirmation for safety.",
+              },
+              {
+                icon: "🗺️",
+                title: "Location Mapping",
+                desc: "Every report is geo-tagged. View strays near you on a live map and respond to the ones closest to you.",
+              },
+              {
+                icon: "📊",
+                title: "Full Transparency",
+                desc: "Track every rescue from report submission through treatment to final outcome. Citizens see live updates on their reports.",
+              },
             ].map((f, i) => (
               <div key={i} className="feature-card reveal">
                 <div className="feature-icon">{f.icon}</div>
@@ -750,15 +849,33 @@ export default function LandingPage() {
           <div className="stats-header">
             <p className="section-eyebrow reveal">Our Impact</p>
             <h2 className="section-h2 reveal">
-              Real numbers,<br />real lives changed
+              Real numbers,
+              <br />
+              real lives changed
             </h2>
           </div>
           <div className="stats-grid">
             {[
-              { num: stats.animals || 248, suffix: "+", label: "Animals Reported" },
-              { num: stats.rescued || 186, suffix: "+", label: "Successful Rescues" },
-              { num: stats.volunteers || 47, suffix: "+", label: "Active Volunteers" },
-              { num: stats.adoptions || 32, suffix: "+", label: "Adoptions Completed" },
+              {
+                num: stats.animals || 248,
+                suffix: "+",
+                label: "Animals Reported",
+              },
+              {
+                num: stats.rescued || 186,
+                suffix: "+",
+                label: "Successful Rescues",
+              },
+              {
+                num: stats.volunteers || 47,
+                suffix: "+",
+                label: "Active Volunteers",
+              },
+              {
+                num: stats.adoptions || 32,
+                suffix: "+",
+                label: "Adoptions Completed",
+              },
             ].map((s, i) => (
               <div key={i} className="stat-block reveal">
                 <div className="stat-num">
@@ -780,10 +897,30 @@ export default function LandingPage() {
           </div>
           <div className="steps-grid">
             {[
-              { n: "01", icon: "📱", title: "Spot & Report", desc: "Citizens photograph a stray animal and submit a geo-tagged report through the app in seconds." },
-              { n: "02", icon: "🦺", title: "Volunteer Responds", desc: "Nearby volunteers see the report, take the lead on rescue, and coordinate with a support team via live chat." },
-              { n: "03", icon: "🏥", title: "Animal Treated", desc: "The rescue team documents treatment details and updates the case status in real-time for full transparency." },
-              { n: "04", icon: "🏡", title: "Adoption or Care", desc: "Rehabilitated animals are listed for adoption or transferred to NGO partners — every outcome is tracked." },
+              {
+                n: "01",
+                icon: "📱",
+                title: "Spot & Report",
+                desc: "Citizens photograph a stray animal and submit a geo-tagged report through the app in seconds.",
+              },
+              {
+                n: "02",
+                icon: "🦺",
+                title: "Volunteer Responds",
+                desc: "Nearby volunteers see the report, take the lead on rescue, and coordinate with a support team via live chat.",
+              },
+              {
+                n: "03",
+                icon: "🏥",
+                title: "Animal Treated",
+                desc: "The rescue team documents treatment details and updates the case status in real-time for full transparency.",
+              },
+              {
+                n: "04",
+                icon: "🏡",
+                title: "Adoption or Care",
+                desc: "Rehabilitated animals are listed for adoption or transferred to NGO partners — every outcome is tracked.",
+              },
             ].map((s, i) => (
               <div key={i} className="step-card reveal">
                 <div className="step-num">{s.n}</div>
@@ -799,13 +936,17 @@ export default function LandingPage() {
         <section className="lp-cta">
           <h2 className="cta-h reveal">Ready to make a difference?</h2>
           <p className="cta-sub reveal">
-            Join thousands of pet lovers already making an impact in their community.
+            Join thousands of pet lovers already making an impact in their
+            community.
           </p>
           <div className="cta-actions reveal">
             <button className="btn-white" onClick={() => navigate("/signup")}>
               Create Free Account
             </button>
-            <button className="btn-ghost-white" onClick={() => navigate("/login")}>
+            <button
+              className="btn-ghost-white"
+              onClick={() => navigate("/login")}
+            >
               Sign In →
             </button>
           </div>
@@ -827,17 +968,31 @@ export default function LandingPage() {
             <div className="footer-links">
               <h4>Navigate</h4>
               <ul>
-                <li><button onClick={() => scrollTo(aboutRef)}>About</button></li>
-                <li><button onClick={() => scrollTo(featuresRef)}>Features</button></li>
-                <li><button onClick={() => scrollTo(statsRef)}>Our Impact</button></li>
-                <li><button onClick={() => scrollTo(mapRef)}>How It Works</button></li>
+                <li>
+                  <button onClick={() => scrollTo(aboutRef)}>About</button>
+                </li>
+                <li>
+                  <button onClick={() => scrollTo(featuresRef)}>
+                    Features
+                  </button>
+                </li>
+                <li>
+                  <button onClick={() => scrollTo(statsRef)}>Our Impact</button>
+                </li>
+                <li>
+                  <button onClick={() => scrollTo(mapRef)}>How It Works</button>
+                </li>
               </ul>
             </div>
             <div className="footer-links">
               <h4>Account</h4>
               <ul>
-                <li><button onClick={() => navigate("/login")}>Login</button></li>
-                <li><button onClick={() => navigate("/signup")}>Sign Up</button></li>
+                <li>
+                  <button onClick={() => navigate("/login")}>Login</button>
+                </li>
+                <li>
+                  <button onClick={() => navigate("/signup")}>Sign Up</button>
+                </li>
               </ul>
             </div>
           </div>

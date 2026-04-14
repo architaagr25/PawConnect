@@ -1,18 +1,31 @@
 // frontend/src/components/admin/AdminNotifications.jsx
 import React, { useState, useEffect, useCallback } from "react";
 
-const API = "http://localhost:5000/api/admin";
+const API = "${API_BASE_URL}/api/admin";
 
 const TYPE_STYLE = {
-  urgent:  { bg: "bg-red-50",    border: "border-red-200",    dot: "bg-red-500"    },
-  success: { bg: "bg-green-50",  border: "border-green-200",  dot: "bg-green-500"  },
-  adoption:{ bg: "bg-pink-50",   border: "border-pink-200",   dot: "bg-pink-500"   },
-  report:  { bg: "bg-orange-50", border: "border-orange-200", dot: "bg-orange-400" },
-  blocked: { bg: "bg-gray-50",   border: "border-gray-200",   dot: "bg-gray-500"   },
-  user:    { bg: "bg-blue-50",   border: "border-blue-200",   dot: "bg-blue-400"   },
+  urgent: { bg: "bg-red-50", border: "border-red-200", dot: "bg-red-500" },
+  success: {
+    bg: "bg-green-50",
+    border: "border-green-200",
+    dot: "bg-green-500",
+  },
+  adoption: { bg: "bg-pink-50", border: "border-pink-200", dot: "bg-pink-500" },
+  report: {
+    bg: "bg-orange-50",
+    border: "border-orange-200",
+    dot: "bg-orange-400",
+  },
+  blocked: { bg: "bg-gray-50", border: "border-gray-200", dot: "bg-gray-500" },
+  user: { bg: "bg-blue-50", border: "border-blue-200", dot: "bg-blue-400" },
 };
 
-const CATEGORY_LABELS = { all: "All", adoptions: "Adoptions", reports: "Reports", users: "Users" };
+const CATEGORY_LABELS = {
+  all: "All",
+  adoptions: "Adoptions",
+  reports: "Reports",
+  users: "Users",
+};
 
 function SkeletonNote() {
   return (
@@ -29,13 +42,18 @@ function SkeletonNote() {
 
 export default function AdminNotifications({ onClose }) {
   const [notifications, setNotifications] = useState([]);
-  const [loading,       setLoading]       = useState(true);
-  const [error,         setError]         = useState(null);
-  const [category,      setCategory]      = useState("all");
-  const [pendingCount,  setPendingCount]  = useState(0);
-  const [read,          setRead]          = useState(() => {
-    try { return new Set(JSON.parse(localStorage.getItem("admin_read_notifs") || "[]")); }
-    catch { return new Set(); }
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [category, setCategory] = useState("all");
+  const [pendingCount, setPendingCount] = useState(0);
+  const [read, setRead] = useState(() => {
+    try {
+      return new Set(
+        JSON.parse(localStorage.getItem("admin_read_notifs") || "[]"),
+      );
+    } catch {
+      return new Set();
+    }
   });
 
   const token = localStorage.getItem("token");
@@ -44,13 +62,13 @@ export default function AdminNotifications({ onClose }) {
     setLoading(true);
     setError(null);
     try {
-      const res  = await fetch(`${API}/notifications`, {
+      const res = await fetch(`${API}/notifications`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       setNotifications(data.notifications || []);
-      setPendingCount(data.pendingCount   || 0);
+      setPendingCount(data.pendingCount || 0);
     } catch (e) {
       console.error("AdminNotifications:", e);
       setError(e.message);
@@ -59,7 +77,9 @@ export default function AdminNotifications({ onClose }) {
     }
   }, [token]);
 
-  useEffect(() => { fetchNotifications(); }, [fetchNotifications]);
+  useEffect(() => {
+    fetchNotifications();
+  }, [fetchNotifications]);
 
   const markRead = (id) => {
     setRead((prev) => {
@@ -79,9 +99,10 @@ export default function AdminNotifications({ onClose }) {
     });
   };
 
-  const filtered = category === "all"
-    ? notifications
-    : notifications.filter((n) => n.category === category);
+  const filtered =
+    category === "all"
+      ? notifications
+      : notifications.filter((n) => n.category === category);
 
   const unreadCount = notifications.filter((n) => !read.has(n.id)).length;
 
@@ -93,26 +114,36 @@ export default function AdminNotifications({ onClose }) {
           <div className="flex items-center gap-2">
             <h3 className="font-bold text-gray-800 text-lg">Notifications</h3>
             {unreadCount > 0 && (
-              <span className="bg-pink-500 text-white text-[10px] font-bold
-                               px-2 py-0.5 rounded-full">
+              <span
+                className="bg-pink-500 text-white text-[10px] font-bold
+                               px-2 py-0.5 rounded-full"
+              >
                 {unreadCount} new
               </span>
             )}
           </div>
-          <p className="text-xs text-gray-400 mt-0.5">Last 30 days · {notifications.length} total</p>
+          <p className="text-xs text-gray-400 mt-0.5">
+            Last 30 days · {notifications.length} total
+          </p>
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={markAllRead}
-                  className="text-xs text-pink-500 font-semibold hover:underline">
+          <button
+            onClick={markAllRead}
+            className="text-xs text-pink-500 font-semibold hover:underline"
+          >
             Mark all read
           </button>
-          <button onClick={fetchNotifications}
-                  className="text-xs text-gray-400 hover:text-gray-600 font-semibold">
+          <button
+            onClick={fetchNotifications}
+            className="text-xs text-gray-400 hover:text-gray-600 font-semibold"
+          >
             ↻
           </button>
           {onClose && (
-            <button onClick={onClose}
-                    className="text-gray-400 hover:text-gray-600 text-lg font-bold ml-1">
+            <button
+              onClick={onClose}
+              className="text-gray-400 hover:text-gray-600 text-lg font-bold ml-1"
+            >
               ✕
             </button>
           )}
@@ -121,12 +152,15 @@ export default function AdminNotifications({ onClose }) {
 
       {/* Pending badge */}
       {pendingCount > 0 && (
-        <div className="mx-5 my-3 p-3 bg-red-50 border border-red-200 rounded-xl
-                        flex items-center gap-3 shrink-0">
+        <div
+          className="mx-5 my-3 p-3 bg-red-50 border border-red-200 rounded-xl
+                        flex items-center gap-3 shrink-0"
+        >
           <span className="text-xl">📋</span>
           <div>
             <p className="text-sm font-bold text-red-700">
-              {pendingCount} Pending Adoption Application{pendingCount > 1 ? "s" : ""}
+              {pendingCount} Pending Adoption Application
+              {pendingCount > 1 ? "s" : ""}
             </p>
             <p className="text-xs text-red-500">Require your review</p>
           </div>
@@ -140,9 +174,11 @@ export default function AdminNotifications({ onClose }) {
             key={k}
             onClick={() => setCategory(k)}
             className={`px-3 py-1 rounded-lg text-xs font-semibold transition
-              ${category === k
+              ${
+                category === k
                   ? "bg-pink-500 text-white"
-                  : "bg-gray-100 text-gray-500 hover:bg-pink-50 hover:text-pink-500"}`}
+                  : "bg-gray-100 text-gray-500 hover:bg-pink-50 hover:text-pink-500"
+              }`}
           >
             {v}
           </button>
@@ -153,7 +189,12 @@ export default function AdminNotifications({ onClose }) {
       {error && (
         <div className="mx-5 my-3 p-3 bg-red-50 border border-red-200 rounded-xl text-red-600 text-sm shrink-0">
           ⚠️ {error}
-          <button onClick={fetchNotifications} className="ml-3 underline font-semibold">Retry</button>
+          <button
+            onClick={fetchNotifications}
+            className="ml-3 underline font-semibold"
+          >
+            Retry
+          </button>
         </div>
       )}
 
@@ -169,7 +210,7 @@ export default function AdminNotifications({ onClose }) {
           </div>
         ) : (
           filtered.map((n) => {
-            const style    = TYPE_STYLE[n.type] || TYPE_STYLE.user;
+            const style = TYPE_STYLE[n.type] || TYPE_STYLE.user;
             const isUnread = !read.has(n.id);
             return (
               <div
@@ -180,23 +221,33 @@ export default function AdminNotifications({ onClose }) {
                             ${isUnread ? "bg-pink-50/40" : ""}`}
               >
                 {/* Icon circle */}
-                <div className={`w-10 h-10 rounded-full ${style.bg} border ${style.border}
-                                 flex items-center justify-center text-lg shrink-0 mt-0.5`}>
+                <div
+                  className={`w-10 h-10 rounded-full ${style.bg} border ${style.border}
+                                 flex items-center justify-center text-lg shrink-0 mt-0.5`}
+                >
                   {n.icon}
                 </div>
 
                 {/* Content */}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start justify-between gap-2">
-                    <p className={`text-sm leading-snug ${isUnread ? "font-bold text-gray-800" : "font-semibold text-gray-700"}`}>
+                    <p
+                      className={`text-sm leading-snug ${isUnread ? "font-bold text-gray-800" : "font-semibold text-gray-700"}`}
+                    >
                       {n.title}
                     </p>
                     {isUnread && (
-                      <span className={`w-2 h-2 rounded-full ${style.dot} shrink-0 mt-1.5`} />
+                      <span
+                        className={`w-2 h-2 rounded-full ${style.dot} shrink-0 mt-1.5`}
+                      />
                     )}
                   </div>
-                  <p className="text-xs text-gray-500 mt-0.5 line-clamp-2">{n.description}</p>
-                  <p className="text-[11px] text-gray-400 mt-1 font-medium">{n.time}</p>
+                  <p className="text-xs text-gray-500 mt-0.5 line-clamp-2">
+                    {n.description}
+                  </p>
+                  <p className="text-[11px] text-gray-400 mt-1 font-medium">
+                    {n.time}
+                  </p>
                 </div>
               </div>
             );

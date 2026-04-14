@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import ImageUpload from "./ImageUpload";
 import LocationPicker from "./LocationPicker";
 import { useToast } from "./Toast";
+import API_BASE_URL from "../config/api";
 
 const SpotStrayModal = ({ onClose }) => {
   const toast = useToast();
@@ -29,7 +30,7 @@ const SpotStrayModal = ({ onClose }) => {
       const formData = new FormData();
       formData.append("image", image);
 
-      const uploadRes = await fetch("http://localhost:5000/api/upload", {
+      const uploadRes = await fetch("${API_BASE_URL}/api/upload", {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
         body: formData,
@@ -45,7 +46,7 @@ const SpotStrayModal = ({ onClose }) => {
         location,
       };
 
-      const res = await fetch("http://localhost:5000/api/reports", {
+      const res = await fetch("${API_BASE_URL}/api/reports", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

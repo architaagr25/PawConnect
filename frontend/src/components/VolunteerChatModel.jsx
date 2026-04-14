@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { io } from "socket.io-client";
+import API_BASE_URL from "../config/api";
 
-const socket = io("http://localhost:5000");
+const socket = io(API_BASE_URL);
 
 export default function VolunteerChatModal({ report, onClose, user, token }) {
   const [messages, setMessages] = useState([]);
@@ -12,7 +13,7 @@ export default function VolunteerChatModal({ report, onClose, user, token }) {
     socket.emit("joinRoom", report._id);
 
     // Fetch existing messages
-    fetch(`http://localhost:5000/api/chat/case/${report._id}`, {
+    fetch(`${API_BASE_URL}/api/chat/case/${report._id}`, {
       headers: { Authorization: `Bearer ${token}` },
     })
       .then((res) => res.json())
@@ -30,31 +31,38 @@ export default function VolunteerChatModal({ report, onClose, user, token }) {
   }, [report._id, token]);
 
   const sendMessage = async () => {
-  if (!chatText.trim() || !chatId) return;
+    if (!chatText.trim() || !chatId) return;
 
-  const messagePayload = { sender: user.id, text: chatText };
+    const messagePayload = { sender: user.id, text: chatText };
 
-  try {
-    // send to backend
-    await fetch(`${API_URL}/api/chat/case/${report._id}/message`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ text: chatText }),
-    });
+    try {
+      // send to backend
+      await fetch(`${API_BASE_URL}/api/chat/case/${report._id}/message`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ text: chatText }),
+      });
 
-    // send via socket
-    socket.emit("sendMessage", { roomId: chatId, message: chatText, senderId: user.id });
+      // send via socket
+      socket.emit("sendMessage", {
+        roomId: chatId,
+        message: chatText,
+        senderId: user.id,
+      });
 
-    // update local state
-    setMessages((prev) => [...prev, { ...messagePayload, timestamp: new Date() }]);
-    setChatText("");
-  } catch (err) {
-    console.error("Failed to send message:", err);
-  }
-};
+      // update local state
+      setMessages((prev) => [
+        ...prev,
+        { ...messagePayload, timestamp: new Date() },
+      ]);
+      setChatText("");
+    } catch (err) {
+      console.error("Failed to send message:", err);
+    }
+  };
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50">
       <div className="bg-white w-full max-w-md p-4 rounded-lg">

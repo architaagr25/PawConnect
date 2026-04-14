@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
+import API_BASE_URL from "../config/api";
 
 const ApplicationModal = ({ open, onClose, reportId }) => {
   const [application, setApplication] = useState(null);
@@ -16,12 +17,12 @@ const ApplicationModal = ({ open, onClose, reportId }) => {
         const token = localStorage.getItem("token");
 
         const res = await axios.get(
-          `http://localhost:5000/api/adoption/check/${reportId}`,
+          `${API_BASE_URL}/api/adoption/check/${reportId}`,
           {
             headers: {
               Authorization: `Bearer ${token}`,
             },
-          }
+          },
         );
 
         if (res.data.exists) {
@@ -46,9 +47,10 @@ const ApplicationModal = ({ open, onClose, reportId }) => {
         onClick={onClose}
       ></div>
 
-      <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 
-                      bg-white shadow-lg rounded-xl p-6 w-[480px] z-50">
-
+      <div
+        className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 
+                      bg-white shadow-lg rounded-xl p-6 w-[480px] z-50"
+      >
         <h2 className="text-2xl font-semibold mb-4">Your Application</h2>
 
         {loading ? (
@@ -57,12 +59,24 @@ const ApplicationModal = ({ open, onClose, reportId }) => {
           <p>No application found.</p>
         ) : (
           <div className="space-y-3">
-            <div><strong>Full Name:</strong> {application.fullName}</div>
-            <div><strong>Phone:</strong> {application.phone}</div>
-            <div><strong>Address:</strong> {application.address}</div>
-            <div><strong>Reason:</strong> {application.reason}</div>
-            <div><strong>Experience:</strong> {application.experience}</div>
-            <div><strong>Space Description:</strong> {application.spaceDescription}</div>
+            <div>
+              <strong>Full Name:</strong> {application.fullName}
+            </div>
+            <div>
+              <strong>Phone:</strong> {application.phone}
+            </div>
+            <div>
+              <strong>Address:</strong> {application.address}
+            </div>
+            <div>
+              <strong>Reason:</strong> {application.reason}
+            </div>
+            <div>
+              <strong>Experience:</strong> {application.experience}
+            </div>
+            <div>
+              <strong>Space Description:</strong> {application.spaceDescription}
+            </div>
 
             <div className="mt-4">
               <strong>Status:</strong>{" "}
@@ -71,8 +85,8 @@ const ApplicationModal = ({ open, onClose, reportId }) => {
                   application.status === "Approved"
                     ? "bg-green-500"
                     : application.status === "Rejected"
-                    ? "bg-red-500"
-                    : "bg-yellow-500"
+                      ? "bg-red-500"
+                      : "bg-yellow-500"
                 }`}
               >
                 {application.status}

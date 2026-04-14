@@ -1,7 +1,7 @@
 // frontend/src/hooks/useAdminData.js
 import { useState, useEffect, useCallback } from "react";
 
-const API_BASE = "http://localhost:5000/api/admin";
+const API_BASE = "${API_BASE_URL}/api/admin";
 
 const fetcher = async (endpoint) => {
   const token = localStorage.getItem("token"); // read fresh each time
@@ -16,13 +16,13 @@ const fetcher = async (endpoint) => {
 };
 
 export function useAdminData() {
-  const [stats, setStats]                   = useState(null);
+  const [stats, setStats] = useState(null);
   const [recentAdoptions, setRecentAdoptions] = useState([]);
-  const [activityFeed, setActivityFeed]     = useState([]);
-  const [chartData, setChartData]           = useState(null);
+  const [activityFeed, setActivityFeed] = useState([]);
+  const [chartData, setChartData] = useState(null);
   const [animalBreakdown, setAnimalBreakdown] = useState(null);
-  const [loading, setLoading]               = useState(true);
-  const [error, setError]                   = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   const fetchAll = useCallback(async () => {
     setLoading(true);

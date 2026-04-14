@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from "react";
 import { io } from "socket.io-client";
+import API_BASE_URL from "../config/api";
 
-const API_URL = "http://localhost:5000";
+const API_URL = API_BASE_URL;
 const socket = io(API_URL);
 
 export default function AdoptionChatModal({

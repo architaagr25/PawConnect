@@ -206,7 +206,7 @@ export default function VolunteerDashboard() {
 
   const fetchReports = async () => {
     try {
-      const res = await fetch("http://localhost:5000/api/reports/all", {
+      const res = await fetch("${API_BASE_URL}/api/reports/all", {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();
@@ -218,7 +218,7 @@ export default function VolunteerDashboard() {
 
   const fetchMyCases = async () => {
     try {
-      const res = await fetch("http://localhost:5000/api/volunteer/my-cases", {
+      const res = await fetch("${API_BASE_URL}/api/volunteer/my-cases", {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();
@@ -228,10 +228,9 @@ export default function VolunteerDashboard() {
 
   const fetchAdoptionNotifications = useCallback(async () => {
     try {
-      const res = await fetch(
-        "http://localhost:5000/api/chat/my-adoption-chats",
-        { headers: { Authorization: `Bearer ${token}` } },
-      );
+      const res = await fetch("${API_BASE_URL}/api/chat/my-adoption-chats", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
       if (!res.ok) return;
       const chats = await res.json();
       const notifs = chats

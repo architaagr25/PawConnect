@@ -42,7 +42,7 @@ export default function AdopterDashboard() {
   const fetchUser = async () => {
     try {
       const token = localStorage.getItem("token");
-      const res = await axios.get("http://localhost:5000/api/auth/me", {
+      const res = await axios.get("${API_BASE_URL}/api/auth/me", {
         headers: { Authorization: `Bearer ${token}` },
       });
       setUser(res.data);
@@ -59,12 +59,9 @@ export default function AdopterDashboard() {
   const fetchDocuments = async () => {
     try {
       const token = localStorage.getItem("token");
-      const res = await axios.get(
-        "http://localhost:5000/api/adopter/documents",
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        },
-      );
+      const res = await axios.get("${API_BASE_URL}/api/adopter/documents", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
       setIdProofUrl(res.data.idProofUrl);
       setHomePhotos(res.data.homePhotos);
     } catch {
@@ -75,7 +72,7 @@ export default function AdopterDashboard() {
   const fetchMyRequests = async () => {
     try {
       const token = localStorage.getItem("token");
-      const res = await axios.get("http://localhost:5000/api/adoption/my", {
+      const res = await axios.get("${API_BASE_URL}/api/adoption/my", {
         headers: { Authorization: `Bearer ${token}` },
       });
       setMyRequests(res.data);
@@ -102,7 +99,7 @@ export default function AdopterDashboard() {
     try {
       const token = localStorage.getItem("token");
       await axios.put(
-        "http://localhost:5000/api/adopter/update-avatar",
+        "${API_BASE_URL}/api/adopter/update-avatar",
         { avatar: img },
         {
           headers: { Authorization: `Bearer ${token}` },
@@ -124,7 +121,7 @@ export default function AdopterDashboard() {
     formData.append("uploadType", type);
     try {
       await axios.post(
-        "http://localhost:5000/api/adopter/upload-documents",
+        "${API_BASE_URL}/api/adopter/upload-documents",
         formData,
         {
           headers: {
@@ -150,7 +147,7 @@ export default function AdopterDashboard() {
   const handleDeleteId = async () => {
     try {
       const token = localStorage.getItem("token");
-      await axios.delete("http://localhost:5000/api/adopter/delete-idproof", {
+      await axios.delete("${API_BASE_URL}/api/adopter/delete-idproof", {
         headers: { Authorization: `Bearer ${token}` },
       });
       setIdProofUrl(null);
@@ -167,16 +164,12 @@ export default function AdopterDashboard() {
       const token = localStorage.getItem("token");
       const formData = new FormData();
       formData.append("file", e.target.files[0]);
-      await axios.put(
-        "http://localhost:5000/api/adopter/replace-idproof",
-        formData,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "multipart/form-data",
-          },
+      await axios.put("${API_BASE_URL}/api/adopter/replace-idproof", formData, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "multipart/form-data",
         },
-      );
+      });
       fetchDocuments();
       setShowIdView(false);
       toast.success("ID proof replaced!", "Your new document has been saved.");
@@ -188,7 +181,7 @@ export default function AdopterDashboard() {
   const handleDeleteHome = async (photo) => {
     try {
       const token = localStorage.getItem("token");
-      await axios.delete("http://localhost:5000/api/adopter/delete-homephoto", {
+      await axios.delete("${API_BASE_URL}/api/adopter/delete-homephoto", {
         headers: { Authorization: `Bearer ${token}` },
         data: { photoUrl: photo },
       });
@@ -207,7 +200,7 @@ export default function AdopterDashboard() {
       formData.append("file", e.target.files[0]);
       formData.append("oldPhoto", selectedHomePhoto);
       await axios.put(
-        "http://localhost:5000/api/adopter/replace-homephoto",
+        "${API_BASE_URL}/api/adopter/replace-homephoto",
         formData,
         {
           headers: {
@@ -623,12 +616,9 @@ function AdoptionReports({ toast }) {
   const fetchReports = async () => {
     try {
       const token = localStorage.getItem("token");
-      const res = await axios.get(
-        "http://localhost:5000/api/reports/for-adoption",
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        },
-      );
+      const res = await axios.get("${API_BASE_URL}/api/reports/for-adoption", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
       setReports(res.data);
     } catch {
       /* silent */
@@ -638,7 +628,7 @@ function AdoptionReports({ toast }) {
   const fetchMyRequests = async () => {
     try {
       const token = localStorage.getItem("token");
-      const res = await axios.get("http://localhost:5000/api/adoption/my", {
+      const res = await axios.get("${API_BASE_URL}/api/adoption/my", {
         headers: { Authorization: `Bearer ${token}` },
       });
       setMyRequests(res.data);
@@ -844,7 +834,7 @@ function AdoptionModal({ selectedAnimal, setShowModal, toast }) {
     const check = async () => {
       try {
         const res = await fetch(
-          `http://localhost:5000/api/adoption/check/${selectedAnimal._id}`,
+          `${API_BASE_URL}/api/adoption/check/${selectedAnimal._id}`,
           {
             headers: { Authorization: `Bearer ${token}` },
           },
@@ -881,7 +871,7 @@ function AdoptionModal({ selectedAnimal, setShowModal, toast }) {
     try {
       setSubmitting(true);
       const res = await fetch(
-        `http://localhost:5000/api/adoption/${isEditing ? "update" : "apply"}/${selectedAnimal._id}`,
+        `${API_BASE_URL}/api/adoption/${isEditing ? "update" : "apply"}/${selectedAnimal._id}`,
         {
           method: isEditing ? "PUT" : "POST",
           headers: {
@@ -908,7 +898,7 @@ function AdoptionModal({ selectedAnimal, setShowModal, toast }) {
         ? "Application updated successfully ❤️"
         : "Thank you for applying! We will review your application shortly.";
       try {
-        const sRes = await fetch("http://localhost:5000/api/admin/settings");
+        const sRes = await fetch("${API_BASE_URL}/api/admin/settings");
         const settings = await sRes.json();
         if (!isEditing && settings.adoptionConfirmationMessage)
           msg = settings.adoptionConfirmationMessage;

@@ -2,7 +2,7 @@
 
 import { getToken } from "./auth";
 
-const API_BASE_URL = "http://localhost:5000"; // adjust if needed
+const API_BASE_URL = process.env.REACT_APP_API_URL || "http://localhost:5000";
 
 export const apiRequest = async (endpoint, options = {}) => {
   const token = getToken();
