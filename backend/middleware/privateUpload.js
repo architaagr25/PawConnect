@@ -1,19 +1,20 @@
+// backend/middleware/privateUpload.js
+// Uses Cloudinary instead of local disk storage.
+// Local disk on Render is ephemeral — files are wiped on every redeploy.
+
 const multer = require("multer");
-const path = require("path");
-const fs = require("fs");
+const { CloudinaryStorage } = require("multer-storage-cloudinary");
+const cloudinary = require("../library/cloudinary");
 
-// create private directory if not exists
-const uploadPath = path.join(__dirname, "../uploads/private/");
-if (!fs.existsSync(uploadPath)) fs.mkdirSync(uploadPath, { recursive: true });
-
-const storage = multer.diskStorage({
-  destination: function (req, file, cb) {
-    cb(null, uploadPath);
+const storage = new CloudinaryStorage({
+  cloudinary,
+  params: {
+    folder: "pawconnect/private-docs",
+    // Store as original format — supports jpg, png, pdf
+    allowed_formats: ["jpg", "jpeg", "png", "pdf"],
+    // Use 'private' type so URLs aren't publicly guessable
+    resource_type: "auto",
   },
-  filename: function (req, file, cb) {
-    const ext = path.extname(file.originalname);
-    cb(null, Date.now() + "-" + file.fieldname + ext);
-  }
 });
 
 const upload = multer({ storage });

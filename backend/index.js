@@ -18,26 +18,39 @@ const adminRoutes = require("./routes/adminRoutes");
 
 const app = express();
 
-// Middleware
+// ── CORS ──────────────────────────────────────────────────────────
+// In production, FRONTEND_URL env var must be set to your Vercel URL
 const allowedOrigins = [
-  "http://localhost:3000", // dev
-  //"https://your-frontend.vercel.app", // prod (add later)
-];
+  process.env.FRONTEND_URL,
+  "http://localhost:3000",
+].filter(Boolean);
 
 app.use(
   cors({
-    origin: allowedOrigins,
+    origin: function (origin, callback) {
+      // Allow requests with no origin (mobile apps, curl, Postman)
+      if (!origin) return callback(null, true);
+      if (allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error("CORS policy: origin not allowed"));
+    },
     credentials: true,
   }),
 );
+
 app.use(express.json());
-app.use(
-  "/uploads/private",
-  express.static(path.join(__dirname, "uploads/private")),
-);
+
+// Only serve private uploads in development (Render disk is ephemeral)
+if (process.env.NODE_ENV !== "production") {
+  app.use(
+    "/uploads/private",
+    express.static(path.join(__dirname, "uploads/private")),
+  );
+}
 
 // Test route
-app.get("/", (req, res) => res.send("Hello"));
+app.get("/", (req, res) => res.send("PawConnect API running"));
 
 // MongoDB connection
 mongoose
@@ -59,21 +72,23 @@ app.use("/api/admin", adminRoutes);
 // Create HTTP server
 const server = http.createServer(app);
 
-// Socket.IO
+// ── Socket.IO ─────────────────────────────────────────────────────
 const io = new Server(server, {
-  cors: { origin: allowedOrigins, methods: ["GET", "POST"] },
+  cors: {
+    origin: allowedOrigins,
+    methods: ["GET", "POST"],
+    credentials: true,
+  },
 });
 
 io.on("connection", (socket) => {
   console.log("Client connected:", socket.id);
 
-  // ── Join any chat room (rescue or adoption) ──────────────────
   socket.on("joinRoom", (roomId) => {
     socket.join(roomId);
     console.log(`Socket ${socket.id} joined room ${roomId}`);
   });
 
-  // ── Rescue chat: volunteer ↔ volunteer ───────────────────────
   socket.on(
     "sendMessage",
     async ({ roomId, message, senderId, senderName }) => {
@@ -98,7 +113,6 @@ io.on("connection", (socket) => {
     },
   );
 
-  // ── Adoption chat: adopter ↔ volunteer ───────────────────────
   socket.on(
     "sendAdoptionMessage",
     async ({ roomId, message, senderId, senderName }) => {
@@ -116,7 +130,6 @@ io.on("connection", (socket) => {
         chat.messages.push(msg);
         await chat.save();
 
-        // Broadcast to everyone in the room (adopter + volunteer)
         io.to(roomId).emit("receiveAdoptionMessage", msg);
       } catch (err) {
         console.error("Socket sendAdoptionMessage error:", err.message);
@@ -129,11 +142,9 @@ io.on("connection", (socket) => {
   });
 });
 
-// Export io for other modules
 module.exports.io = io;
 module.exports.app = app;
 module.exports.server = server;
 
-// Start server
 const PORT = process.env.PORT || 5000;
 server.listen(PORT, () => console.log(`Backend running on port ${PORT}`));

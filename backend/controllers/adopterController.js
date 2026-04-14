@@ -1,7 +1,7 @@
-// controllers/adopterController.js
+// backend/controllers/adopterController.js
+// Updated to work with Cloudinary URLs (no more localhost BASE_URL)
+
 const User = require("../models/User");
-const path = require("path");
-const BASE_URL = "http://localhost:5000/uploads/private/";
 
 exports.uploadDocuments = async (req, res) => {
   try {
@@ -10,16 +10,17 @@ exports.uploadDocuments = async (req, res) => {
 
     if (!req.file) return res.status(400).json({ message: "No file uploaded" });
 
-    const fileName = req.file.filename; // ⭐ ONLY filename
+    // Cloudinary storage gives us a full URL in req.file.path
+    const fileUrl = req.file.path;
 
     const user = await User.findById(userId);
 
     if (uploadType === "idProof") {
-      user.idProofUrl = fileName; // ⭐ Save only filename
+      user.idProofUrl = fileUrl;
     }
 
     if (uploadType === "homePhotos") {
-      user.homePhotos.push(fileName);
+      user.homePhotos.push(fileUrl);
     }
 
     await user.save();
@@ -27,7 +28,7 @@ exports.uploadDocuments = async (req, res) => {
     res.json({
       success: true,
       message: `${uploadType} uploaded successfully`,
-      file: BASE_URL + fileName,
+      file: fileUrl,
     });
   } catch (err) {
     console.log("Upload error:", err);
@@ -64,6 +65,7 @@ exports.deleteIdProof = async (req, res) => {
     const userId = req.user.id;
     const user = await User.findById(userId);
 
+    // Optionally delete from Cloudinary here using cloudinary.uploader.destroy()
     user.idProofUrl = null;
     await user.save();
 
@@ -81,15 +83,16 @@ exports.replaceIdProof = async (req, res) => {
     const userId = req.user.id;
     const user = await User.findById(userId);
 
-    const fileName = req.file.filename;
+    // Cloudinary gives full URL in req.file.path
+    const fileUrl = req.file.path;
 
-    user.idProofUrl = fileName;
+    user.idProofUrl = fileUrl;
     await user.save();
 
     res.json({
       success: true,
       message: "ID Proof replaced successfully",
-      file: BASE_URL + fileName,
+      file: fileUrl,
     });
   } catch (err) {
     console.log(err);
@@ -100,18 +103,16 @@ exports.replaceIdProof = async (req, res) => {
 exports.deleteHomePhoto = async (req, res) => {
   try {
     const userId = req.user.id;
-    const { photoUrl } = req.body; // this will be filename
+    const { photoUrl } = req.body; // now a full Cloudinary URL
 
     const user = await User.findById(userId);
-
     user.homePhotos = user.homePhotos.filter((url) => url !== photoUrl);
-
     await user.save();
 
     res.json({
       success: true,
       message: "Home photo deleted",
-      homePhotos: user.homePhotos.map((file) => BASE_URL + file),
+      homePhotos: user.homePhotos,
     });
   } catch (err) {
     console.log(err);
@@ -124,14 +125,13 @@ exports.replaceHomePhoto = async (req, res) => {
     if (!req.file) return res.status(400).json({ message: "No file uploaded" });
 
     const userId = req.user.id;
-    const { oldPhoto } = req.body;
+    const { oldPhoto } = req.body; // old Cloudinary URL
 
     const user = await User.findById(userId);
-
-    const newFile = req.file.filename;
+    const newFileUrl = req.file.path;
 
     user.homePhotos = user.homePhotos.map((photo) =>
-      photo === oldPhoto ? newFile : photo,
+      photo === oldPhoto ? newFileUrl : photo,
     );
 
     await user.save();
@@ -139,7 +139,7 @@ exports.replaceHomePhoto = async (req, res) => {
     res.json({
       success: true,
       message: "Home photo replaced",
-      homePhotos: user.homePhotos.map((file) => BASE_URL + file),
+      homePhotos: user.homePhotos,
     });
   } catch (err) {
     console.log(err);
@@ -153,11 +153,11 @@ exports.getUserDocuments = async (req, res) => {
       "idProofUrl homePhotos",
     );
 
+    // Now URLs are already full Cloudinary URLs — return as-is
     res.json({
       success: true,
-      idProofUrl: user.idProofUrl ? BASE_URL + user.idProofUrl : null,
-
-      homePhotos: user.homePhotos.map((file) => BASE_URL + file),
+      idProofUrl: user.idProofUrl || null,
+      homePhotos: user.homePhotos || [],
     });
   } catch (err) {
     console.log(err);
