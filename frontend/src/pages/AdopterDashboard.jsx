@@ -5,7 +5,7 @@ import MyAdoptionRequests from "../components/MyAdoptionRequests";
 import DashboardNav from "../components/DashboardNav";
 import DashboardFooter from "../components/DashboardFooter";
 import { useToast } from "../components/Toast";
-import API_BASE_URL from "../../config/api";
+import API_BASE_URL from "../config/api";
 const presetAvatars = [
   "/images/avatar1.jpg",
   "/images/avatar2.jpg",
@@ -42,7 +42,7 @@ export default function AdopterDashboard() {
   const fetchUser = async () => {
     try {
       const token = localStorage.getItem("token");
-      const res = await axios.get("${API_BASE_URL}/api/auth/me", {
+      const res = await axios.get(`${API_BASE_URL}/api/auth/me`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       setUser(res.data);
@@ -898,7 +898,7 @@ function AdoptionModal({ selectedAnimal, setShowModal, toast }) {
         ? "Application updated successfully ❤️"
         : "Thank you for applying! We will review your application shortly.";
       try {
-        const sRes = await fetch("${API_BASE_URL}/api/admin/settings");
+        const sRes = await fetch(`${API_BASE_URL}/api/admin/settings`);
         const settings = await sRes.json();
         if (!isEditing && settings.adoptionConfirmationMessage)
           msg = settings.adoptionConfirmationMessage;

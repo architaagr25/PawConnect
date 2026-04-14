@@ -10,7 +10,7 @@ import DashboardFooter from "../components/DashboardFooter";
 import AdoptionChatModal from "../components/AdoptionChatModal";
 import LocationFilter from "../components/LocationFilter";
 import { useToast } from "../components/Toast";
-import API_BASE_URL from "../../config/api";
+import API_BASE_URL from "../config/api";
 const STATUS_CONFIG = {
   Pending: {
     bg: "bg-[#FEF3C7]",

@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Users, HandHeart, Heart } from "lucide-react";
-import API_BASE_URL from "../../config/api";
+import API_BASE_URL from "../config/api";
 
 const ChooseRole = () => {
   const navigate = useNavigate();

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import gsap from "gsap";
-import API_BASE_URL from "../../config/api";
+import API_BASE_URL from "../config/api";
 /* ─────────────────────────────────────────────────────────────────
    LANDING PAGE  – PawConnect
    Fetches real stats, smooth scroll nav, animated sections

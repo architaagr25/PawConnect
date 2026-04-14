@@ -8,7 +8,7 @@ export default function MaintenancePage() {
 
   useEffect(() => {
     // Fetch the custom maintenance message from backend
-    fetch("${API_BASE_URL}/api/admin/settings")
+    fetch(`${API_BASE_URL}/api/admin/settings`)
       .then((r) => r.json())
       .then((data) => {
         if (data.maintenanceMessage) setMessage(data.maintenanceMessage);

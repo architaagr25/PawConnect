@@ -201,7 +201,7 @@ export default function AdminChatMonitor() {
     setError(null);
     try {
       // Fetch all reports that have a lead volunteer (they all get a chat room)
-      const res = await fetch("${API_BASE_URL}/api/reports/all", {
+      const res = await fetch(`${API_BASE_URL}/api/reports/all`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);

@@ -1,8 +1,8 @@
 // frontend/src/hooks/useAdminData.js
 import { useState, useEffect, useCallback } from "react";
 
-const API_BASE = "${API_BASE_URL}/api/admin";
-
+import API_BASE_URL from "../config/api";
+const API_BASE = `${API_BASE_URL}/api/admin`;
 const fetcher = async (endpoint) => {
   const token = localStorage.getItem("token"); // read fresh each time
   const res = await fetch(`${API_BASE}${endpoint}`, {

@@ -7,7 +7,7 @@ import DashboardNav from "../components/DashboardNav";
 import DashboardFooter from "../components/DashboardFooter";
 import { useToast } from "../components/Toast";
 import { createPortal } from "react-dom";
-import API_BASE_URL from "../../config/api";
+import API_BASE_URL from "../config/api";
 const STATUS_CONFIG = {
   Pending: {
     bg: "bg-[#FEF3C7]",
