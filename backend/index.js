@@ -19,7 +19,17 @@ const adminRoutes = require("./routes/adminRoutes");
 const app = express();
 
 // Middleware
-app.use(cors());
+const allowedOrigins = [
+  "http://localhost:3000", // dev
+  //"https://your-frontend.vercel.app", // prod (add later)
+];
+
+app.use(
+  cors({
+    origin: allowedOrigins,
+    credentials: true,
+  }),
+);
 app.use(express.json());
 app.use(
   "/uploads/private",
@@ -51,7 +61,7 @@ const server = http.createServer(app);
 
 // Socket.IO
 const io = new Server(server, {
-  cors: { origin: "http://localhost:3000", methods: ["GET", "POST"] },
+  cors: { origin: allowedOrigins, methods: ["GET", "POST"] },
 });
 
 io.on("connection", (socket) => {
