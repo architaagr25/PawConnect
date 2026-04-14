@@ -56,22 +56,37 @@ function formatDist(km) {
   return `${km.toFixed(1)}km`;
 }
 
+// AnimatedNumber: fires the count-up animation ONCE only,
+// when the value first becomes non-zero. Never re-animates.
 const AnimatedNumber = ({ value }) => {
   const ref = useRef(null);
+  const hasAnimated = useRef(false);
+
   useEffect(() => {
     if (!ref.current) return;
-    gsap.fromTo(
-      ref.current,
-      { innerText: 0 },
-      {
-        innerText: value,
-        duration: 1.2,
-        snap: { innerText: 1 },
-        ease: "power1.out",
-      },
-    );
+    // Only animate on the first non-zero value
+    if (!hasAnimated.current && value > 0) {
+      hasAnimated.current = true;
+      gsap.fromTo(
+        ref.current,
+        { innerText: 0 },
+        {
+          innerText: value,
+          duration: 1.2,
+          snap: { innerText: 1 },
+          ease: "power1.out",
+        },
+      );
+    } else if (hasAnimated.current) {
+      // Value changed after initial animation — just update text quietly
+      ref.current.textContent = value;
+    } else {
+      // value is still 0, show 0
+      ref.current.textContent = value;
+    }
   }, [value]);
-  return <span ref={ref}>0</span>;
+
+  return <span ref={ref}>{value}</span>;
 };
 
 // ─── Notification Panel ──────────────────────────────────────────
@@ -166,12 +181,13 @@ export default function VolunteerDashboard() {
   const [allReports, setAllReports] = useState([]);
   const [myCases, setMyCases] = useState([]);
   const [activeTab, setActiveTab] = useState("available");
+  const [isTabSwitching, setIsTabSwitching] = useState(false);
 
-  // Modal state — each has its own purpose
-  const [detailsReport, setDetailsReport] = useState(null); // CompletedCaseReportModal
-  const [applicationsReport, setApplicationsReport] = useState(null); // ApplicationsModal (NEW)
-  const [selectedAvailable, setSelectedAvailable] = useState(null); // VolunteerReportDetailsModal
-  const [selectedMy, setSelectedMy] = useState(null); // MyCaseReportModal
+  // Modal state
+  const [detailsReport, setDetailsReport] = useState(null);
+  const [applicationsReport, setApplicationsReport] = useState(null);
+  const [selectedAvailable, setSelectedAvailable] = useState(null);
+  const [selectedMy, setSelectedMy] = useState(null);
 
   const [volunteerLocation, setVolunteerLocation] = useState(null);
   const [notifications, setNotifications] = useState([]);
@@ -180,6 +196,10 @@ export default function VolunteerDashboard() {
     () => new Set(JSON.parse(localStorage.getItem("vol_read_notifs") || "[]")),
   );
   const [notifChatApp, setNotifChatApp] = useState(null);
+
+  // Only the cards grid gets animated — never the stats or hero
+  const cardsGridRef = useRef(null);
+  const initialCardsDone = useRef(false);
 
   const user = JSON.parse(localStorage.getItem("user") || "{}");
   const token = localStorage.getItem("token");
@@ -210,9 +230,7 @@ export default function VolunteerDashboard() {
     try {
       const res = await fetch(
         "http://localhost:5000/api/chat/my-adoption-chats",
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        },
+        { headers: { Authorization: `Bearer ${token}` } },
       );
       if (!res.ok) return;
       const chats = await res.json();
@@ -245,6 +263,7 @@ export default function VolunteerDashboard() {
     } catch {}
   }, [token, user.id, readNotifIds]);
 
+  // Fetch data once on mount only
   useEffect(() => {
     fetchReports();
     fetchMyCases();
@@ -256,13 +275,74 @@ export default function VolunteerDashboard() {
     return () => clearInterval(interval);
   }, [fetchAdoptionNotifications]);
 
-  useEffect(() => {
+  // Stagger-animate only the individual cards inside the grid
+  const animateCardsIn = useCallback(() => {
+    if (!cardsGridRef.current) return;
+    const cards = cardsGridRef.current.querySelectorAll(".v-card");
+    if (!cards.length) return;
     gsap.fromTo(
-      ".v-card",
-      { opacity: 0, y: 24 },
-      { opacity: 1, y: 0, stagger: 0.07, duration: 0.5, ease: "power2.out" },
+      cards,
+      { opacity: 0, y: 18 },
+      { opacity: 1, y: 0, duration: 0.3, ease: "power2.out" },
     );
-  }, [allReports, myCases, activeTab]);
+  }, []);
+
+  // Run the initial card entrance exactly once, after first data load
+  useEffect(() => {
+    if (initialCardsDone.current) return;
+    if (allReports.length > 0 || myCases.length > 0) {
+      initialCardsDone.current = true;
+      animateCardsIn();
+    }
+  }, [allReports, myCases, animateCardsIn]);
+
+  // Tab switch: fade out cards container → update state → fade in
+  // Hero, stats, and tab buttons are NOT touched
+  const handleTabSwitch = useCallback(
+    (tabKey) => {
+      if (tabKey === activeTab || isTabSwitching) return;
+      setIsTabSwitching(true);
+
+      if (cardsGridRef.current) {
+        gsap.to(cardsGridRef.current, {
+          opacity: 0,
+          y: -6,
+          duration: 0.13,
+          ease: "power2.in",
+          onComplete: () => {
+            setActiveTab(tabKey);
+            // Double rAF ensures DOM has updated before animating in
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                if (cardsGridRef.current) {
+                  gsap.fromTo(
+                    cardsGridRef.current,
+                    { opacity: 0, y: 6 },
+                    {
+                      opacity: 1,
+                      y: 0,
+                      duration: 0.2,
+                      ease: "power2.out",
+                      onComplete: () => {
+                        setIsTabSwitching(false);
+                        animateCardsIn();
+                      },
+                    },
+                  );
+                } else {
+                  setIsTabSwitching(false);
+                }
+              });
+            });
+          },
+        });
+      } else {
+        setActiveTab(tabKey);
+        setIsTabSwitching(false);
+      }
+    },
+    [activeTab, isTabSwitching, animateCardsIn],
+  );
 
   const markAllRead = () => {
     const allKeys = notifications.map((n) => n.chatKey);
@@ -279,7 +359,7 @@ export default function VolunteerDashboard() {
       setNotifChatApp({ _id: notif.appId, animalType: notif.animalType });
   };
 
-  // Logic: Filter reports
+  // Computed lists — derived, no extra state
   const availableReports = allReports.filter((r) => {
     if (!r || r.status === "Rescued") return false;
     const leadId =
@@ -359,7 +439,7 @@ export default function VolunteerDashboard() {
         />
       )}
 
-      {/* Hero */}
+      {/* Hero — never re-renders on tab switch */}
       <div
         className="relative overflow-hidden"
         style={{
@@ -380,13 +460,13 @@ export default function VolunteerDashboard() {
         </div>
       </div>
 
-      {/* Stats */}
+      {/* Stats cards — no GSAP class selectors, no re-animation on tab switch */}
       <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 -mt-5 z-10 relative">
         <div className="grid grid-cols-3 gap-3">
           {stats.map((s, i) => (
             <div
               key={i}
-              className="v-card bg-white rounded-2xl border border-[#FFE4C4] shadow-sm p-4 flex flex-col items-center text-center hover:shadow-md transition-shadow"
+              className="bg-white rounded-2xl border border-[#FFE4C4] shadow-sm p-4 flex flex-col items-center text-center hover:shadow-md transition-shadow"
             >
               <p
                 className="text-2xl font-extrabold text-[#1A0A00]"
@@ -403,14 +483,15 @@ export default function VolunteerDashboard() {
       </div>
 
       <main className="max-w-7xl mx-auto w-full px-4 sm:px-6 py-8 flex-1">
-        {/* Tab Row */}
+        {/* Tab row — only button active-state changes, nothing else moves */}
         <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
           <div className="flex gap-2 flex-wrap">
             {TABS.map((t) => (
               <button
                 key={t.key}
-                onClick={() => setActiveTab(t.key)}
-                className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-2 ${
+                onClick={() => handleTabSwitch(t.key)}
+                disabled={isTabSwitching}
+                className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-2 disabled:cursor-default ${
                   activeTab === t.key
                     ? "text-white shadow-sm"
                     : "bg-white text-[#8B6340] border border-[#FFD09B] hover:bg-[#FFF7ED]"
@@ -436,7 +517,7 @@ export default function VolunteerDashboard() {
           )}
         </div>
 
-        {/* Location Banner */}
+        {/* Location banner */}
         {activeTab === "available" && volunteerLocation && (
           <div className="mb-6 flex items-center gap-2.5 px-4 py-2.5 bg-orange-50 border border-orange-200 rounded-xl text-xs text-orange-700">
             <span>
@@ -448,148 +529,144 @@ export default function VolunteerDashboard() {
           </div>
         )}
 
-        {visibleReports.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-24 text-center">
-            <div className="w-20 h-20 rounded-full bg-[#FFF7ED] flex items-center justify-center text-4xl mb-4 border border-[#FFD09B]">
-              🔍
+        {/* Cards container — the ONLY element that animates on tab switch */}
+        <div ref={cardsGridRef} style={{ willChange: "opacity, transform" }}>
+          {visibleReports.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-24 text-center">
+              <div className="w-20 h-20 rounded-full bg-[#FFF7ED] flex items-center justify-center text-4xl mb-4 border border-[#FFD09B]">
+                🔍
+              </div>
+              <h3
+                className="text-lg font-bold text-[#1A0A00] mb-2"
+                style={{ fontFamily: "'Fraunces', serif" }}
+              >
+                No cases found
+              </h3>
+              <p className="text-sm text-[#8B6340] max-w-xs">
+                Check back soon for new rescue opportunities.
+              </p>
             </div>
-            <h3
-              className="text-lg font-bold text-[#1A0A00] mb-2"
-              style={{ fontFamily: "'Fraunces', serif" }}
-            >
-              No cases found
-            </h3>
-            <p className="text-sm text-[#8B6340] max-w-xs">
-              Check back soon for new rescue opportunities.
-            </p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {visibleReports.map((r) => {
-              const sc = STATUS_CONFIG[r.status] || STATUS_CONFIG.Pending;
-              return (
-                <div
-                  key={r._id}
-                  className={`v-card bg-white rounded-2xl border overflow-hidden hover:-translate-y-1 hover:shadow-lg transition-all duration-200 ${sc.border}`}
-                >
-                  {/* Card image — clicking opens details */}
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {visibleReports.map((r) => {
+                const sc = STATUS_CONFIG[r.status] || STATUS_CONFIG.Pending;
+                return (
                   <div
-                    className="relative cursor-pointer"
-                    onClick={() => {
-                      if (activeTab === "available") setSelectedAvailable(r);
-                      else if (activeTab === "my") setSelectedMy(r);
-                      else setDetailsReport(r);
-                    }}
+                    key={r._id}
+                    className={`v-card bg-white rounded-2xl border overflow-hidden hover:-translate-y-1 hover:shadow-lg transition-all duration-200 ${sc.border}`}
                   >
-                    <img
-                      src={r.imageUrl}
-                      alt={r.animalType}
-                      className="w-full h-44 object-cover"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
-                    <span
-                      className={`absolute top-3 left-3 flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full ${sc.bg} ${sc.text}`}
+                    <div
+                      className="relative cursor-pointer"
+                      onClick={() => {
+                        if (activeTab === "available") setSelectedAvailable(r);
+                        else if (activeTab === "my") setSelectedMy(r);
+                        else setDetailsReport(r);
+                      }}
                     >
-                      <span className={`w-1.5 h-1.5 rounded-full ${sc.dot}`} />
-                      {r.status}
-                    </span>
-                    {activeTab === "available" && r._distKm !== null && (
-                      <span className="absolute bottom-3 right-3 text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/90 text-orange-700 border border-orange-200">
-                        📍 {formatDist(r._distKm)}
-                      </span>
-                    )}
-                    <p
-                      className="absolute bottom-3 left-3 text-white text-sm font-bold capitalize drop-shadow"
-                      style={{ fontFamily: "'Fraunces', serif" }}
-                    >
-                      {r.animalType}
-                    </p>
-                  </div>
-
-                  {/* Card footer */}
-                  <div className="px-4 py-3">
-                    <p className="text-xs text-[#8B6340] truncate mb-3">
-                      📍 {r.location?.address || "Unknown location"}
-                    </p>
-
-                    {/* ── AVAILABLE tab buttons ── */}
-                    {activeTab === "available" && (
-                      <button
-                        onClick={() => setSelectedAvailable(r)}
-                        className="w-full py-2 bg-[#FFF7ED] text-[#A14100] border border-[#FFD09B] rounded-xl text-xs font-bold hover:bg-orange-100 transition-colors"
+                      <img
+                        src={r.imageUrl}
+                        alt={r.animalType}
+                        className="w-full h-44 object-cover"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
+                      <span
+                        className={`absolute top-3 left-3 flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full ${sc.bg} ${sc.text}`}
                       >
-                        Details →
-                      </button>
-                    )}
+                        <span
+                          className={`w-1.5 h-1.5 rounded-full ${sc.dot}`}
+                        />
+                        {r.status}
+                      </span>
+                      {activeTab === "available" && r._distKm !== null && (
+                        <span className="absolute bottom-3 right-3 text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/90 text-orange-700 border border-orange-200">
+                          📍 {formatDist(r._distKm)}
+                        </span>
+                      )}
+                      <p
+                        className="absolute bottom-3 left-3 text-white text-sm font-bold capitalize drop-shadow"
+                        style={{ fontFamily: "'Fraunces', serif" }}
+                      >
+                        {r.animalType}
+                      </p>
+                    </div>
 
-                    {/* ── MY CASES tab buttons ── */}
-                    {activeTab === "my" && (
-                      <div className="flex gap-2">
-                        <button
-                          onClick={() => setSelectedMy(r)}
-                          className="flex-1 py-2 bg-gray-50 text-[#8B6340] rounded-xl text-xs font-bold border border-gray-200 hover:bg-gray-100 transition-colors"
-                        >
-                          View
-                        </button>
-                        <button
-                          onClick={() =>
-                            setSelectedMy({ ...r, openChat: true })
-                          }
-                          className="flex-1 py-2 text-white rounded-xl text-xs font-bold"
-                          style={{
-                            background:
-                              "linear-gradient(135deg,#A14100,#EA6A00)",
-                          }}
-                        >
-                          Chat
-                        </button>
-                      </div>
-                    )}
+                    <div className="px-4 py-3">
+                      <p className="text-xs text-[#8B6340] truncate mb-3">
+                        📍 {r.location?.address || "Unknown location"}
+                      </p>
 
-                    {/* ── COMPLETED tab buttons ── */}
-                    {activeTab === "completed" &&
-                      (r.finalOutcome === "Put for Adoption" ? (
-                        /* Two buttons: Details + Applications */
+                      {activeTab === "available" && (
+                        <button
+                          onClick={() => setSelectedAvailable(r)}
+                          className="w-full py-2 bg-[#FFF7ED] text-[#A14100] border border-[#FFD09B] rounded-xl text-xs font-bold hover:bg-orange-100 transition-colors"
+                        >
+                          Details →
+                        </button>
+                      )}
+
+                      {activeTab === "my" && (
                         <div className="flex gap-2">
                           <button
-                            onClick={() => setDetailsReport(r)}
-                            className="flex-1 py-2 bg-[#FFF7ED] text-[#A14100] border border-[#FFD09B] rounded-xl text-xs font-bold hover:bg-[#FFE4C4] transition-colors"
+                            onClick={() => setSelectedMy(r)}
+                            className="flex-1 py-2 bg-gray-50 text-[#8B6340] rounded-xl text-xs font-bold border border-gray-200 hover:bg-gray-100 transition-colors"
                           >
-                            Details
+                            View
                           </button>
                           <button
-                            onClick={() => setApplicationsReport(r)}
-                            className="flex-1 py-2 text-white rounded-xl text-xs font-bold hover:opacity-90 transition-opacity"
+                            onClick={() =>
+                              setSelectedMy({ ...r, openChat: true })
+                            }
+                            className="flex-1 py-2 text-white rounded-xl text-xs font-bold"
                             style={{
                               background:
                                 "linear-gradient(135deg,#A14100,#EA6A00)",
                             }}
                           >
-                            Applications
+                            Chat
                           </button>
                         </div>
-                      ) : (
-                        /* Single Details button for all other outcomes */
-                        <button
-                          onClick={() => setDetailsReport(r)}
-                          className="w-full py-2 bg-[#FFF7ED] text-[#A14100] border border-[#FFD09B] rounded-xl text-xs font-bold hover:bg-[#FFE4C4] transition-colors"
-                        >
-                          View Details
-                        </button>
-                      ))}
+                      )}
+
+                      {activeTab === "completed" &&
+                        (r.finalOutcome === "Put for Adoption" ? (
+                          <div className="flex gap-2">
+                            <button
+                              onClick={() => setDetailsReport(r)}
+                              className="flex-1 py-2 bg-[#FFF7ED] text-[#A14100] border border-[#FFD09B] rounded-xl text-xs font-bold hover:bg-[#FFE4C4] transition-colors"
+                            >
+                              Details
+                            </button>
+                            <button
+                              onClick={() => setApplicationsReport(r)}
+                              className="flex-1 py-2 text-white rounded-xl text-xs font-bold hover:opacity-90 transition-opacity"
+                              style={{
+                                background:
+                                  "linear-gradient(135deg,#A14100,#EA6A00)",
+                              }}
+                            >
+                              Applications
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            onClick={() => setDetailsReport(r)}
+                            className="w-full py-2 bg-[#FFF7ED] text-[#A14100] border border-[#FFD09B] rounded-xl text-xs font-bold hover:bg-[#FFE4C4] transition-colors"
+                          >
+                            View Details
+                          </button>
+                        ))}
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
+                );
+              })}
+            </div>
+          )}
+        </div>
       </main>
 
       <DashboardFooter />
 
-      {/* ── MODALS ── */}
-
-      {/* Available tab */}
+      {/* Modals */}
       {selectedAvailable && (
         <VolunteerReportDetailsModal
           report={selectedAvailable}
@@ -602,7 +679,6 @@ export default function VolunteerDashboard() {
         />
       )}
 
-      {/* My Cases tab */}
       {selectedMy && (
         <MyCaseReportModal
           report={selectedMy}
@@ -621,7 +697,6 @@ export default function VolunteerDashboard() {
         />
       )}
 
-      {/* Completed tab — Details (no applicants) */}
       {detailsReport && (
         <CompletedCaseReportModal
           report={detailsReport}
@@ -629,7 +704,6 @@ export default function VolunteerDashboard() {
         />
       )}
 
-      {/* Completed tab — Applications only */}
       {applicationsReport && (
         <ApplicationsModal
           report={applicationsReport}
@@ -637,7 +711,6 @@ export default function VolunteerDashboard() {
         />
       )}
 
-      {/* Notification adoption chat */}
       {notifChatApp && (
         <AdoptionChatModal
           applicationId={notifChatApp._id}
