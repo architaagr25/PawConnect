@@ -130,12 +130,16 @@ node scripts/createAdmin.js
 ---
 
 ## Role Flow
-Sign Up → Choose Role → Dashboard
-Citizen   → Report stray → Track rescue timeline
-Volunteer → Accept case → Rescue → Log outcome
-Adopter   → Browse animals → Apply → Chat → Confirm adoption
-Admin     → Monitor everything → Manage platform
+Sign Up → Choose Role → Dashboard  
+Citizen   → Report stray → Track rescue timeline  
+Volunteer → Accept case → Rescue → Log outcome  
+Adopter   → Browse animals → Apply → Chat → Confirm adoption  
+Admin     → Monitor everything → Manage platform  
 
 ---
 
-## By Archita & Anishka
+## Contributors
+- Archita  
+- Anishka  
+
+---
